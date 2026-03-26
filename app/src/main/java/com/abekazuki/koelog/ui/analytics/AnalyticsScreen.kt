@@ -1,0 +1,115 @@
+package com.abekazuki.koelog.ui.analytics
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun AnalyticsScreen(
+    viewModel: AnalyticsViewModel,
+    modifier: Modifier = Modifier
+) {
+    val accentCounts by viewModel.accentCounts.collectAsState()
+    val topWords by viewModel.topWords.collectAsState()
+
+    if (accentCounts.isEmpty() && topWords.isEmpty()) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "データが溜まると分析結果が表示されます",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp)
+        ) {
+            if (accentCounts.isNotEmpty()) {
+                Text(
+                    text = "アクセント型別ミス数",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val maxCount = accentCounts.maxOf { it.second }.toFloat()
+                accentCounts.forEach { (accentType, count) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = accentType.displayName,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1.2f)
+                        )
+                        LinearProgressIndicator(
+                            progress = { count / maxCount },
+                            modifier = Modifier
+                                .weight(2f)
+                                .height(12.dp)
+                        )
+                        Text(
+                            text = "$count",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.3f)
+                        )
+                    }
+                }
+            }
+
+            if (topWords.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "よく間違える単語",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                topWords.forEachIndexed { index, (word, count) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "${index + 1}. $word",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "${count}回",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

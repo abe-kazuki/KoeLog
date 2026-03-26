@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">KoeLog</string>
+    <string name="tab_record">記録</string>
+    <string name="tab_history">履歴</string>
+    <string name="tab_analytics">分析</string>
+    <string name="label_word">単語</string>
+    <string name="label_correct_accent">正しいアクセント</string>
+    <string name="label_wrong_accent">間違えたアクセント</string>
+    <string name="label_memo">メモ</string>
+    <string name="button_save">記録する</string>
+    <string name="message_saved">記録しました</string>
+    <string name="message_empty_word">単語を入力してください</string>
+    <string name="message_same_accent">正しいアクセントと間違えたアクセントが同じです</string>
+    <string name="label_accent_count">アクセント型別ミス数</string>
+    <string name="label_top_words">よく間違える単語</string>
+    <string name="label_empty_history">まだ記録がありません</string>
+    <string name="label_empty_analytics">データが溜まると分析結果が表示されます</string>
+</resources>
