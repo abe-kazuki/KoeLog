@@ -1,7 +1,6 @@
 package com.abekazuki.koelog.data.local.dao
 
 import androidx.room.Dao
-import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import com.abekazuki.koelog.data.local.entity.MistakeEntity
@@ -14,13 +13,7 @@ data class WordCount(val word: String, val count: Int)
 interface MistakeDao {
 
     @Insert
-    suspend fun insert(entity: MistakeEntity)
-
-    @Query("SELECT * FROM mistakes ORDER BY createdAt DESC")
-    fun getAllMistakes(): Flow<List<MistakeEntity>>
-
-    @Delete
-    suspend fun delete(entity: MistakeEntity)
+    suspend fun insertAll(entities: List<MistakeEntity>)
 
     @Query(
         """

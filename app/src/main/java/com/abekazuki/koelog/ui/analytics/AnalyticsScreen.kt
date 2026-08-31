@@ -28,8 +28,9 @@ fun AnalyticsScreen(
 ) {
     val accentCounts by viewModel.accentCounts.collectAsState()
     val topWords by viewModel.topWords.collectAsState()
+    val bpmHistory by viewModel.bpmHistory.collectAsState()
 
-    if (accentCounts.isEmpty() && topWords.isEmpty()) {
+    if (accentCounts.isEmpty() && topWords.isEmpty() && bpmHistory.isEmpty()) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -105,6 +106,30 @@ fun AnalyticsScreen(
                         Text(
                             text = "${count}回",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (bpmHistory.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "BPM推移",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val byExercise = bpmHistory.groupBy { it.exerciseName }
+                byExercise.forEach { (exerciseName, points) ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Text(
+                            text = exerciseName,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = points.takeLast(6).joinToString(" → ") { "${it.bpm}" },
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

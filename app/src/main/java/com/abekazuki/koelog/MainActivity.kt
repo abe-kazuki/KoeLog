@@ -21,25 +21,31 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.abekazuki.koelog.data.repository.MistakeRepository
+import androidx.navigation.navArgument
+import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import com.abekazuki.koelog.ui.analytics.AnalyticsScreen
 import com.abekazuki.koelog.ui.analytics.AnalyticsViewModel
 import com.abekazuki.koelog.ui.history.HistoryScreen
 import com.abekazuki.koelog.ui.history.HistoryViewModel
+import com.abekazuki.koelog.ui.history.SessionDetailScreen
+import com.abekazuki.koelog.ui.history.SessionDetailViewModel
 import com.abekazuki.koelog.ui.navigation.KoeLogDestination
 import com.abekazuki.koelog.ui.record.RecordScreen
 import com.abekazuki.koelog.ui.record.RecordViewModel
 import com.abekazuki.koelog.ui.theme.KoeLogTheme
 
+private const val SESSION_DETAIL_ROUTE = "session_detail/{sessionId}"
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as KoeLogApplication).repository
+        val repository = (application as KoeLogApplication).practiceSessionRepository
         setContent {
             KoeLogTheme {
                 KoeLogApp(repository = repository)
@@ -49,32 +55,38 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun KoeLogApp(repository: MistakeRepository) {
+fun KoeLogApp(repository: PracticeSessionRepository) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentDestination = navBackStackEntry?.destination
 
-                KoeLogDestination.entries.forEach { destination ->
-                    NavigationBarItem(
-                        icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) },
-                        selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true,
-                        onClick = {
-                            navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            val isTopLevelDestination = KoeLogDestination.entries.any { destination ->
+                currentDestination?.hierarchy?.any { it.route == destination.route } == true
+            }
+
+            if (isTopLevelDestination) {
+                NavigationBar {
+                    KoeLogDestination.entries.forEach { destination ->
+                        NavigationBarItem(
+                            icon = { Icon(destination.icon, contentDescription = destination.label) },
+                            label = { Text(destination.label) },
+                            selected = currentDestination?.hierarchy?.any { it.route == destination.route } == true,
+                            onClick = {
+                                navController.navigate(destination.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
                             }
-                        }
-                    )
+                        )
+                    }
                 }
             }
         }
@@ -94,13 +106,31 @@ fun KoeLogApp(repository: MistakeRepository) {
                 val vm: HistoryViewModel = viewModel(
                     factory = viewModelFactory { HistoryViewModel(repository) }
                 )
-                HistoryScreen(viewModel = vm)
+                HistoryScreen(
+                    viewModel = vm,
+                    onSessionClick = { sessionId ->
+                        navController.navigate("session_detail/$sessionId")
+                    }
+                )
             }
             composable(KoeLogDestination.ANALYTICS.route) {
                 val vm: AnalyticsViewModel = viewModel(
                     factory = viewModelFactory { AnalyticsViewModel(repository) }
                 )
                 AnalyticsScreen(viewModel = vm)
+            }
+            composable(
+                route = SESSION_DETAIL_ROUTE,
+                arguments = listOf(navArgument("sessionId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
+                val vm: SessionDetailViewModel = viewModel(
+                    factory = viewModelFactory { SessionDetailViewModel(repository, sessionId) }
+                )
+                SessionDetailScreen(
+                    viewModel = vm,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

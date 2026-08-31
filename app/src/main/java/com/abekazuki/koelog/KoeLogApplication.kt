@@ -2,13 +2,18 @@ package com.abekazuki.koelog
 
 import android.app.Application
 import com.abekazuki.koelog.data.local.KoeLogDatabase
-import com.abekazuki.koelog.data.repository.MistakeRepository
-import com.abekazuki.koelog.data.repository.MistakeRepositoryImpl
+import com.abekazuki.koelog.data.repository.PracticeSessionRepository
+import com.abekazuki.koelog.data.repository.PracticeSessionRepositoryImpl
 
 class KoeLogApplication : Application() {
 
     val database by lazy { KoeLogDatabase.getDatabase(this) }
-    val repository: MistakeRepository by lazy {
-        MistakeRepositoryImpl(database.mistakeDao())
+    val practiceSessionRepository: PracticeSessionRepository by lazy {
+        PracticeSessionRepositoryImpl(
+            database = database,
+            sessionDao = database.practiceSessionDao(),
+            bpmDao = database.bpmRecordDao(),
+            mistakeDao = database.mistakeDao()
+        )
     }
 }
