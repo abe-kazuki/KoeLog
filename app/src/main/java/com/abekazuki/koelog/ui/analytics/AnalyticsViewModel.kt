@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
+import com.abekazuki.koelog.data.model.KanaRow
+import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -23,5 +25,13 @@ class AnalyticsViewModel(
 
     val bpmHistory: StateFlow<List<BpmHistoryPoint>> =
         repository.getBpmHistory()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val ratingHistory: StateFlow<List<RatingHistoryPoint>> =
+        repository.getRatingHistory()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val weakSoundCounts: StateFlow<List<Pair<KanaRow, Int>>> =
+        repository.getWeakSoundCounts()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

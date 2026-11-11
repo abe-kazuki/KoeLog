@@ -2,7 +2,9 @@ package com.abekazuki.koelog.data.repository
 
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
+import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import kotlinx.coroutines.flow.Flow
 
 interface PracticeSessionRepository {
@@ -14,4 +16,7 @@ interface PracticeSessionRepository {
     fun countByCorrectAccent(): Flow<List<Pair<AccentType, Int>>>
     fun topMistakeWords(): Flow<List<Pair<String, Int>>>
     fun getBpmHistory(): Flow<List<BpmHistoryPoint>>
+    fun getRatingHistory(): Flow<List<RatingHistoryPoint>>
+    fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>>
+    fun getExerciseNames(): Flow<List<String>>
 }

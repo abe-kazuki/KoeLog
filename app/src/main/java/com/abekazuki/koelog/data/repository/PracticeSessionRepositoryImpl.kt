@@ -2,18 +2,20 @@ package com.abekazuki.koelog.data.repository
 
 import androidx.room.withTransaction
 import com.abekazuki.koelog.data.local.KoeLogDatabase
-import com.abekazuki.koelog.data.local.dao.BpmRecordDao
+import com.abekazuki.koelog.data.local.dao.DrillRecordDao
 import com.abekazuki.koelog.data.local.dao.MistakeDao
 import com.abekazuki.koelog.data.local.dao.PracticeSessionDao
-import com.abekazuki.koelog.data.local.entity.BpmRecordEntity
+import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
 import com.abekazuki.koelog.data.local.entity.MistakeEntity
 import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
 import com.abekazuki.koelog.data.local.relation.PracticeSessionWithDetails
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
-import com.abekazuki.koelog.data.model.BpmRecord
+import com.abekazuki.koelog.data.model.DrillRecord
+import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -23,7 +25,7 @@ import java.time.ZoneId
 class PracticeSessionRepositoryImpl(
     private val database: KoeLogDatabase,
     private val sessionDao: PracticeSessionDao,
-    private val bpmDao: BpmRecordDao,
+    private val drillDao: DrillRecordDao,
     private val mistakeDao: MistakeDao
 ) : PracticeSessionRepository {
 
@@ -39,8 +41,8 @@ class PracticeSessionRepositoryImpl(
     override suspend fun addSession(session: PracticeSession) {
         database.withTransaction {
             val sessionId = sessionDao.insert(session.toEntity())
-            if (session.bpmRecords.isNotEmpty()) {
-                bpmDao.insertAll(session.bpmRecords.map { it.toEntity(sessionId) })
+            if (session.drillRecords.isNotEmpty()) {
+                drillDao.insertAll(session.drillRecords.map { it.toEntity(sessionId) })
             }
             if (session.mistakes.isNotEmpty()) {
                 mistakeDao.insertAll(session.mistakes.map { it.toEntity(sessionId) })
@@ -63,16 +65,39 @@ class PracticeSessionRepositoryImpl(
         }
 
     override fun getBpmHistory(): Flow<List<BpmHistoryPoint>> =
-        bpmDao.getBpmHistory().map { rows ->
+        drillDao.getBpmHistory().map { rows ->
             rows.map { BpmHistoryPoint(exerciseName = it.exerciseName, bpm = it.bpm, date = it.date) }
         }
+
+    override fun getRatingHistory(): Flow<List<RatingHistoryPoint>> =
+        drillDao.getRatingHistory().map { rows ->
+            rows.map {
+                RatingHistoryPoint(
+                    date = it.date,
+                    vowelClarity = it.vowelClarity,
+                    consonantClarity = it.consonantClarity,
+                    resonance = it.resonance
+                )
+            }
+        }
+
+    override fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>> =
+        drillDao.getAllWeakSounds().map { rows ->
+            rows.flatMap { it.toKanaRows() }
+                .groupingBy { it }
+                .eachCount()
+                .toList()
+                .sortedByDescending { it.second }
+        }
+
+    override fun getExerciseNames(): Flow<List<String>> = drillDao.getExerciseNames()
 
     private fun PracticeSessionWithDetails.toDomain(): PracticeSession = PracticeSession(
         id = session.id,
         date = session.date,
         warmupMemo = session.warmupMemo,
         readingMemo = session.readingMemo,
-        bpmRecords = bpmRecords.map { it.toDomain() },
+        drillRecords = drillRecords.map { it.toDomain() },
         mistakes = mistakes.map { it.toDomain() },
         createdAt = LocalDateTime.ofInstant(
             Instant.ofEpochMilli(session.createdAt),
@@ -88,17 +113,30 @@ class PracticeSessionRepositoryImpl(
         createdAt = createdAt.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
     )
 
-    private fun BpmRecordEntity.toDomain(): BpmRecord = BpmRecord(
+    private fun String.toKanaRows(): List<KanaRow> =
+        split(",").mapNotNull { KanaRow.fromName(it) }
+
+    private fun DrillRecordEntity.toDomain(): DrillRecord = DrillRecord(
         id = id,
         exerciseName = exerciseName,
-        bpm = bpm
+        bpm = bpm,
+        vowelClarity = vowelClarity,
+        consonantClarity = consonantClarity,
+        resonance = resonance,
+        weakSounds = weakSounds.toKanaRows(),
+        memo = memo
     )
 
-    private fun BpmRecord.toEntity(sessionId: Long): BpmRecordEntity = BpmRecordEntity(
+    private fun DrillRecord.toEntity(sessionId: Long): DrillRecordEntity = DrillRecordEntity(
         id = id,
         sessionId = sessionId,
         exerciseName = exerciseName,
-        bpm = bpm
+        bpm = bpm,
+        vowelClarity = vowelClarity,
+        consonantClarity = consonantClarity,
+        resonance = resonance,
+        weakSounds = weakSounds.joinToString(",") { it.name },
+        memo = memo
     )
 
     private fun MistakeEntity.toDomain(): Mistake = Mistake(

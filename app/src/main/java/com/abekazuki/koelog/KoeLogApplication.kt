@@ -12,7 +12,7 @@ class KoeLogApplication : Application() {
         PracticeSessionRepositoryImpl(
             database = database,
             sessionDao = database.practiceSessionDao(),
-            bpmDao = database.bpmRecordDao(),
+            drillDao = database.drillRecordDao(),
             mistakeDao = database.mistakeDao()
         )
     }

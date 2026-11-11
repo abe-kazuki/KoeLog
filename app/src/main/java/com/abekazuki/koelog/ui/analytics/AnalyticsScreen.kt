@@ -29,8 +29,17 @@ fun AnalyticsScreen(
     val accentCounts by viewModel.accentCounts.collectAsState()
     val topWords by viewModel.topWords.collectAsState()
     val bpmHistory by viewModel.bpmHistory.collectAsState()
+    val ratingHistory by viewModel.ratingHistory.collectAsState()
+    val weakSoundCounts by viewModel.weakSoundCounts.collectAsState()
 
-    if (accentCounts.isEmpty() && topWords.isEmpty() && bpmHistory.isEmpty()) {
+    val ratedDays = ratingHistory.filter {
+        it.vowelClarity != null || it.consonantClarity != null || it.resonance != null
+    }
+    val hasRatings = ratedDays.isNotEmpty()
+
+    if (accentCounts.isEmpty() && topWords.isEmpty() && bpmHistory.isEmpty() &&
+        !hasRatings && weakSoundCounts.isEmpty()
+    ) {
         Box(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
@@ -131,6 +140,58 @@ fun AnalyticsScreen(
                             text = points.takeLast(6).joinToString(" → ") { "${it.bpm}" },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            if (hasRatings) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "滑舌の評価推移",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Text(
+                    text = "日ごとの平均（1〜5・直近14日分）",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                RatingLineChart(points = ratedDays.takeLast(14))
+            }
+
+            if (weakSoundCounts.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "崩れやすい音",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+
+                val maxWeakCount = weakSoundCounts.maxOf { it.second }.toFloat()
+                weakSoundCounts.forEach { (row, count) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = row.displayName,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1.2f)
+                        )
+                        LinearProgressIndicator(
+                            progress = { count / maxWeakCount },
+                            modifier = Modifier
+                                .weight(2f)
+                                .height(12.dp)
+                        )
+                        Text(
+                            text = "$count",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(0.3f)
                         )
                     }
                 }

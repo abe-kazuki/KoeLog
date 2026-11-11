@@ -5,16 +5,16 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.abekazuki.koelog.data.local.dao.BpmRecordDao
+import com.abekazuki.koelog.data.local.dao.DrillRecordDao
 import com.abekazuki.koelog.data.local.dao.MistakeDao
 import com.abekazuki.koelog.data.local.dao.PracticeSessionDao
-import com.abekazuki.koelog.data.local.entity.BpmRecordEntity
+import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
 import com.abekazuki.koelog.data.local.entity.MistakeEntity
 import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
 
 @Database(
-    entities = [MistakeEntity::class, PracticeSessionEntity::class, BpmRecordEntity::class],
-    version = 2,
+    entities = [MistakeEntity::class, PracticeSessionEntity::class, DrillRecordEntity::class],
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -22,7 +22,7 @@ abstract class KoeLogDatabase : RoomDatabase() {
 
     abstract fun mistakeDao(): MistakeDao
     abstract fun practiceSessionDao(): PracticeSessionDao
-    abstract fun bpmRecordDao(): BpmRecordDao
+    abstract fun drillRecordDao(): DrillRecordDao
 
     companion object {
         @Volatile
@@ -35,7 +35,7 @@ abstract class KoeLogDatabase : RoomDatabase() {
                     KoeLogDatabase::class.java,
                     "koelog_database"
                 )
-                    .fallbackToDestructiveMigration()
+                    .addMigrations(MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance

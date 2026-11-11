@@ -1,6 +1,6 @@
 # KoeLog
 
-俳優志望者向けのトレーニング記録アプリ。日々の練習内容（ウォームアップ・滑舌・音読・BPM）とアクセント間違いを1つの練習セッションとして記録し、履歴の振り返りと傾向分析ができる。
+俳優志望者向けのトレーニング記録アプリ。日々の練習内容（ウォームアップ・滑舌・音読）と、種目ごとの滑舌評価（BPM・母音/子音の明瞭さ・響き・崩れた音）、アクセント間違いを1つの練習セッションとして記録し、履歴の振り返りと傾向分析ができる。
 
 ## 技術スタック
 
@@ -22,22 +22,26 @@ app/src/main/java/com/abekazuki/koelog/
 ├── data/                           # データ層
 │   ├── model/
 │   │   ├── AccentType.kt          # アクセント型の定義（enum）
+│   │   ├── KanaRow.kt             # 崩れた音を記録するための「行」の定義（enum）
 │   │   ├── Mistake.kt             # アクセント間違い（セッションに従属）
-│   │   ├── BpmRecord.kt           # 早口言葉などのBPM記録（セッションに従属）
+│   │   ├── DrillRecord.kt         # 滑舌の種目記録（BPM・5段階評価・崩れた音。セッションに従属）
+│   │   ├── ExercisePreset.kt      # 定番種目（アメンボ・外郎売など）と基準テキスト
 │   │   ├── BpmHistoryPoint.kt     # 分析画面向けのBPM推移1点分
-│   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・BPM・間違いをまとめて保持）
+│   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
+│   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
 │   ├── local/
 │   │   ├── KoeLogDatabase.kt      # Room Database
+│   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records）
 │   │   ├── Converters.kt          # LocalDate用のTypeConverter
 │   │   ├── entity/
 │   │   │   ├── PracticeSessionEntity.kt
-│   │   │   ├── BpmRecordEntity.kt # sessionId外部キー（CASCADE削除）
+│   │   │   ├── DrillRecordEntity.kt # sessionId外部キー（CASCADE削除）
 │   │   │   └── MistakeEntity.kt   # sessionId外部キー（CASCADE削除）
 │   │   ├── relation/
-│   │   │   └── PracticeSessionWithDetails.kt # セッション+BPM+間違いのRoom Relation
+│   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
 │   │   └── dao/
 │   │       ├── PracticeSessionDao.kt # 一覧・検索・ID取得（すべてRelation付き）
-│   │       ├── BpmRecordDao.kt       # 挿入・BPM推移の集計クエリ
+│   │       ├── DrillRecordDao.kt     # 挿入・BPM推移/評価推移/崩れた音/過去の種目名のクエリ
 │   │       └── MistakeDao.kt         # 挿入・アクセント/単語別の集計クエリ
 │   └── repository/
 │       ├── PracticeSessionRepository.kt
@@ -48,6 +52,8 @@ app/src/main/java/com/abekazuki/koelog/
     ├── navigation/                 # BottomNav の定義（destination enum）
     ├── components/                 # 画面横断の共通コンポーネント
     │   ├── AccentTypeSelector.kt   # アクセント型ドロップダウン
+    │   ├── RatingSelector.kt       # 1〜5の5段階評価セレクタ
+    │   ├── DrillRecordText.kt      # 種目記録の表示用文字列（評価・崩れた音・要約）
     │   └── PracticeSessionCard.kt  # セッション記録カード（履歴一覧用）
     ├── record/                     # 記録画面（セッション作成）
     │   ├── RecordScreen.kt
@@ -58,8 +64,9 @@ app/src/main/java/com/abekazuki/koelog/
     │   ├── SessionDetailScreen.kt  # セッション詳細（全文表示・削除）
     │   └── SessionDetailViewModel.kt
     └── analytics/                  # 分析画面
-        ├── AnalyticsScreen.kt      # アクセント型別ミス数・よく間違える単語・BPM推移
-        └── AnalyticsViewModel.kt
+        ├── AnalyticsScreen.kt      # アクセント型別ミス数・よく間違える単語・BPM推移・滑舌の評価推移・崩れやすい音
+        ├── AnalyticsViewModel.kt
+        └── RatingLineChart.kt      # 評価推移の折れ線グラフ（Canvas描画）
 ```
 
 ### データの流れ
@@ -77,19 +84,24 @@ app/src/main/java/com/abekazuki/koelog/
 
 | 判断 | 理由 |
 |------|------|
-| `PracticeSession`を親、`BpmRecord`/`Mistake`を子（外部キー+CASCADE削除）に | 「練習した日があり、その中で気づいた間違い」という実際の流れに合わせた構造。セッション削除で関連データも自動的に消える |
-| Entity と Domain Model を分離 | RoomにTypeConverterが不要な箇所を減らし、UI層がDB構造に依存しない |
+| `PracticeSession`を親、`DrillRecord`/`Mistake`を子（外部キー+CASCADE削除）に | 「練習した日があり、その中で気づいた間違い」という実際の流れに合わせた構造。セッション削除で関連データも自動的に消える |
+| 滑舌の評価は「種目ごと」に記録（`DrillRecord`） | 「130bpmは鼻腔に当てる」「『た』から崩れる」のように、気づきが種目単位で生まれるため。BPM・評価はすべて任意（割り箸発声のようにBPMの無い種目も記録できる） |
+| 評価は5段階の整数（未評価はnull）、崩れた音は`KanaRow.name`のカンマ区切り | 日ごとの平均を`AVG`で集計でき、未評価は平均から自動的に除外される。崩れた音は件数が少ないのでKotlin側で集計 |
+| 種目名の候補は「定番プリセット + 過去に入力した種目名」 | 管理画面を作らずに自作種目も候補に出せる。`ExercisePreset.referenceText`は将来の音声解析（認識結果との比較）用 |
+| Entity と Domain Model を分離 | UI層がDB構造に依存しない。`weakSounds`のように保存形式（文字列）とドメイン型（`List<KanaRow>`）を変換できる |
 | DIはHiltではなく手動 | v1の規模では過剰。Applicationクラスでシングルトン生成 |
 | 画面単位でパッケージ分割 | Screen + ViewModel が1:1対応で見通しが良い |
 | 集計・検索クエリはDAOで実行 | 全件取得してKotlinで集計するより効率的 |
-| セッション保存はRepository層でトランザクション化 | セッション本体・BPM記録・間違いの3テーブルへの挿入を原子的に行うため |
-| スキーマ変更は`fallbackToDestructiveMigration` | v1時点ではテストデータのみのため、正式なMigrationより実装をシンプルに保つことを優先 |
+| セッション保存はRepository層でトランザクション化 | セッション本体・種目記録・間違いの3テーブルへの挿入を原子的に行うため |
+| スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
+| 評価推移グラフは外部ライブラリを使わずCanvasで描画 | 3本の折れ線だけなので依存を増やすほどではない |
+| DatePickerの日付はUTC 0時のミリ秒で受け渡す | Material3のDatePickerの仕様。システムタイムゾーンで変換すると日本では初期選択が1日ずれる |
 
 ## 画面構成
 
 | 画面 | 機能 |
 |------|------|
-| 記録 | 日付・ウォームアップ/滑舌・音読/気づきのメモ・BPM記録・アクセント間違いをまとめて1つのセッションとして保存 |
+| 記録 | 日付・ウォームアップ/滑舌・音読/気づきのメモ、滑舌の種目記録（種目名はプリセット/過去入力から選択、BPM(任意)、母音・子音の明瞭さと響きの5段階評価、崩れた音の行、種目メモ）、アクセント間違いをまとめて1つのセッションとして保存 |
 | 履歴 | セッション一覧（気づき・課題のキーワード検索、スワイプ削除）。カードタップで詳細画面へ |
-| 履歴詳細 | 選択したセッションの全文メモ・BPM記録・アクセント間違いを表示。削除も可能 |
-| 分析 | アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移 |
+| 履歴詳細 | 選択したセッションの全文メモ・種目記録・アクセント間違いを表示。削除も可能 |
+| 分析 | アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング |

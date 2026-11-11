@@ -3,14 +3,19 @@ package com.abekazuki.koelog.ui.record
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.BpmRecord
+import com.abekazuki.koelog.data.model.DrillRecord
+import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.data.model.defaultExercisePresets
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -25,9 +30,14 @@ data class RecordUiState(
     val date: LocalDate = LocalDate.now(),
     val warmupMemo: String = "",
     val readingMemo: String = "",
-    val bpmExerciseInput: String = "",
-    val bpmValueInput: String = "",
-    val bpmEntries: List<BpmRecord> = emptyList(),
+    val drillNameInput: String = "",
+    val drillBpmInput: String = "",
+    val drillVowelInput: Int? = null,
+    val drillConsonantInput: Int? = null,
+    val drillResonanceInput: Int? = null,
+    val drillWeakSoundsInput: Set<KanaRow> = emptySet(),
+    val drillMemoInput: String = "",
+    val drillEntries: List<DrillRecord> = emptyList(),
     val mistakeWordInput: String = "",
     val mistakeCorrectInput: AccentType? = null,
     val mistakeWrongInput: AccentType? = null,
@@ -50,6 +60,15 @@ class RecordViewModel(
     private val _events = MutableSharedFlow<RecordEvent>()
     val events: SharedFlow<RecordEvent> = _events
 
+    /** 定番の種目名 + 過去に入力した種目名（重複除く） */
+    val exerciseSuggestions: StateFlow<List<String>> = repository.getExerciseNames()
+        .map { pastNames -> (defaultExercisePresets.map { it.name } + pastNames).distinct() }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            defaultExercisePresets.map { it.name }
+        )
+
     fun updateDate(date: LocalDate) {
         _uiState.value = _uiState.value.copy(date = date)
     }
@@ -62,37 +81,74 @@ class RecordViewModel(
         _uiState.value = _uiState.value.copy(readingMemo = memo)
     }
 
-    fun updateBpmExerciseInput(value: String) {
-        _uiState.value = _uiState.value.copy(bpmExerciseInput = value)
+    fun updateDrillNameInput(value: String) {
+        _uiState.value = _uiState.value.copy(drillNameInput = value)
     }
 
-    fun updateBpmValueInput(value: String) {
-        _uiState.value = _uiState.value.copy(bpmValueInput = value)
+    fun updateDrillBpmInput(value: String) {
+        _uiState.value = _uiState.value.copy(drillBpmInput = value)
     }
 
-    fun addBpmEntry() {
+    fun updateDrillVowel(value: Int?) {
+        _uiState.value = _uiState.value.copy(drillVowelInput = value)
+    }
+
+    fun updateDrillConsonant(value: Int?) {
+        _uiState.value = _uiState.value.copy(drillConsonantInput = value)
+    }
+
+    fun updateDrillResonance(value: Int?) {
+        _uiState.value = _uiState.value.copy(drillResonanceInput = value)
+    }
+
+    fun toggleDrillWeakSound(row: KanaRow) {
+        val current = _uiState.value.drillWeakSoundsInput
+        _uiState.value = _uiState.value.copy(
+            drillWeakSoundsInput = if (row in current) current - row else current + row
+        )
+    }
+
+    fun updateDrillMemoInput(value: String) {
+        _uiState.value = _uiState.value.copy(drillMemoInput = value)
+    }
+
+    fun addDrillEntry() {
         val state = _uiState.value
-        val bpm = state.bpmValueInput.toIntOrNull()
+        val bpmText = state.drillBpmInput.trim()
+        val bpm = bpmText.toIntOrNull()
 
         viewModelScope.launch {
             when {
-                state.bpmExerciseInput.isBlank() -> _events.emit(RecordEvent.Error("種目名を入力してください"))
-                bpm == null -> _events.emit(RecordEvent.Error("BPMは数値で入力してください"))
+                state.drillNameInput.isBlank() -> _events.emit(RecordEvent.Error("種目名を入力してください"))
+                bpmText.isNotEmpty() && bpm == null -> _events.emit(RecordEvent.Error("BPMは数値で入力してください"))
                 else -> {
                     _uiState.value = state.copy(
-                        bpmEntries = state.bpmEntries + BpmRecord(exerciseName = state.bpmExerciseInput.trim(), bpm = bpm),
-                        bpmExerciseInput = "",
-                        bpmValueInput = ""
+                        drillEntries = state.drillEntries + DrillRecord(
+                            exerciseName = state.drillNameInput.trim(),
+                            bpm = bpm,
+                            vowelClarity = state.drillVowelInput,
+                            consonantClarity = state.drillConsonantInput,
+                            resonance = state.drillResonanceInput,
+                            weakSounds = KanaRow.entries.filter { it in state.drillWeakSoundsInput },
+                            memo = state.drillMemoInput.trim()
+                        ),
+                        drillNameInput = "",
+                        drillBpmInput = "",
+                        drillVowelInput = null,
+                        drillConsonantInput = null,
+                        drillResonanceInput = null,
+                        drillWeakSoundsInput = emptySet(),
+                        drillMemoInput = ""
                     )
                 }
             }
         }
     }
 
-    fun removeBpmEntry(index: Int) {
-        val entries = _uiState.value.bpmEntries.toMutableList()
+    fun removeDrillEntry(index: Int) {
+        val entries = _uiState.value.drillEntries.toMutableList()
         entries.removeAt(index)
-        _uiState.value = _uiState.value.copy(bpmEntries = entries)
+        _uiState.value = _uiState.value.copy(drillEntries = entries)
     }
 
     fun updateMistakeWordInput(value: String) {
@@ -151,7 +207,7 @@ class RecordViewModel(
         viewModelScope.launch {
             val isEmpty = state.warmupMemo.isBlank() &&
                 state.readingMemo.isBlank() &&
-                state.bpmEntries.isEmpty() &&
+                state.drillEntries.isEmpty() &&
                 state.mistakeEntries.isEmpty()
 
             if (isEmpty) {
@@ -164,7 +220,7 @@ class RecordViewModel(
                     date = state.date,
                     warmupMemo = state.warmupMemo.trim(),
                     readingMemo = state.readingMemo.trim(),
-                    bpmRecords = state.bpmEntries,
+                    drillRecords = state.drillEntries,
                     mistakes = state.mistakeEntries.map {
                         Mistake(
                             word = it.word,

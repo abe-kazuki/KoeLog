@@ -29,6 +29,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.abekazuki.koelog.ui.components.ratingsLabel
+import com.abekazuki.koelog.ui.components.weakSoundsLabel
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -91,32 +93,60 @@ fun SessionDetailScreen(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
-                if (current.bpmRecords.isNotEmpty()) {
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(text = "BPM記録", style = MaterialTheme.typography.titleMedium)
+                val hasMemo = current.warmupMemo.isNotBlank() || current.readingMemo.isNotBlank()
+
+                if (current.drillRecords.isNotEmpty()) {
+                    if (hasMemo) {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    Text(text = "滑舌・種目記録", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
-                    current.bpmRecords.forEach { record ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(text = record.exerciseName, style = MaterialTheme.typography.bodyMedium)
-                            Text(
-                                text = "${record.bpm}bpm",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    current.drillRecords.forEach { record ->
+                        Card(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = record.exerciseName, style = MaterialTheme.typography.bodyMedium)
+                                    record.bpm?.let {
+                                        Text(
+                                            text = "${it}bpm",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                record.ratingsLabel()?.let {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                                }
+                                record.weakSoundsLabel()?.let {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (record.memo.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = record.memo,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
                 if (current.mistakes.isNotEmpty()) {
-                    HorizontalDivider()
-                    Spacer(modifier = Modifier.height(16.dp))
+                    if (hasMemo || current.drillRecords.isNotEmpty()) {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
                     Text(text = "気になったアクセント間違い", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
                     current.mistakes.forEach { mistake ->

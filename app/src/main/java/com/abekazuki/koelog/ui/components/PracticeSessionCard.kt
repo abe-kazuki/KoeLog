@@ -57,14 +57,13 @@ fun PracticeSessionCard(
                 )
             }
 
-            if (session.bpmRecords.isNotEmpty()) {
+            if (session.drillRecords.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(8.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(session.bpmRecords.size) { index ->
-                        val record = session.bpmRecords[index]
+                    items(session.drillRecords.size) { index ->
                         SuggestionChip(
-                            onClick = {},
-                            label = { Text("${record.exerciseName} ${record.bpm}bpm") }
+                            onClick = onClick,
+                            label = { Text(session.drillRecords[index].summary()) }
                         )
                     }
                 }
@@ -76,7 +75,7 @@ fun PracticeSessionCard(
                     items(session.mistakes.size) { index ->
                         val mistake = session.mistakes[index]
                         SuggestionChip(
-                            onClick = {},
+                            onClick = onClick,
                             label = { Text("${mistake.word}: ${mistake.correctAccent.displayName}→${mistake.wrongAccent.displayName}") }
                         )
                     }

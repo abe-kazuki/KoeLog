@@ -8,7 +8,7 @@ data class PracticeSession(
     val date: LocalDate,
     val warmupMemo: String = "",
     val readingMemo: String = "",
-    val bpmRecords: List<BpmRecord> = emptyList(),
+    val drillRecords: List<DrillRecord> = emptyList(),
     val mistakes: List<Mistake> = emptyList(),
     val createdAt: LocalDateTime = LocalDateTime.now()
 )

@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "bpm_records",
+    tableName = "drill_records",
     foreignKeys = [
         ForeignKey(
             entity = PracticeSessionEntity::class,
@@ -17,10 +17,15 @@ import androidx.room.PrimaryKey
     ],
     indices = [Index("sessionId")]
 )
-data class BpmRecordEntity(
+data class DrillRecordEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val sessionId: Long,
     val exerciseName: String,
-    val bpm: Int
+    val bpm: Int? = null,
+    val vowelClarity: Int? = null,
+    val consonantClarity: Int? = null,
+    val resonance: Int? = null,
+    val weakSounds: String = "", // KanaRow.name のカンマ区切り
+    val memo: String = ""
 )
