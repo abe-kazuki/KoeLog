@@ -94,6 +94,7 @@ app/src/main/java/com/abekazuki/koelog/
 | 集計・検索クエリはDAOで実行 | 全件取得してKotlinで集計するより効率的 |
 | セッション保存はRepository層でトランザクション化 | セッション本体・種目記録・間違いの3テーブルへの挿入を原子的に行うため |
 | スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
+| 例外としてv1からの更新だけは`fallbackToDestructiveMigrationFrom(1)`でDBを作り直す | v1はセッション導入前のスキーマ（`mistakes`に`sessionId`が無い）で、v1→v2はもともと作り直し前提だった。v1のまま残っていた端末が1→3の移行経路が無くクラッシュしたため |
 | 評価推移グラフは外部ライブラリを使わずCanvasで描画 | 3本の折れ線だけなので依存を増やすほどではない |
 | DatePickerの日付はUTC 0時のミリ秒で受け渡す | Material3のDatePickerの仕様。システムタイムゾーンで変換すると日本では初期選択が1日ずれる |
 
