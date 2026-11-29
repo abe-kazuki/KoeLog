@@ -8,6 +8,7 @@ import androidx.room.Transaction
 import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
 import com.abekazuki.koelog.data.local.relation.PracticeSessionWithDetails
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 @Dao
 interface PracticeSessionDao {
@@ -35,4 +36,7 @@ interface PracticeSessionDao {
     @Transaction
     @Query("SELECT * FROM practice_sessions WHERE id = :id")
     fun getByIdWithDetails(id: Long): Flow<PracticeSessionWithDetails?>
+
+    @Query("SELECT DISTINCT date FROM practice_sessions")
+    fun getPracticeDates(): Flow<List<LocalDate>>
 }

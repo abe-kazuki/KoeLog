@@ -28,6 +28,7 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── ExercisePreset.kt      # 定番種目（アメンボ・外郎売など）と基準テキスト
 │   │   ├── BpmHistoryPoint.kt     # 分析画面向けのBPM推移1点分
 │   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
+│   │   ├── PracticeStats.kt       # 練習の継続指標（連続日数・最長記録・今月の練習日数）の計算
 │   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
 │   ├── local/
 │   │   ├── KoeLogDatabase.kt      # Room Database
@@ -40,7 +41,7 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── relation/
 │   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
 │   │   └── dao/
-│   │       ├── PracticeSessionDao.kt # 一覧・検索・ID取得（すべてRelation付き）
+│   │       ├── PracticeSessionDao.kt # 一覧・検索・ID取得（すべてRelation付き）・練習した日付の取得
 │   │       ├── DrillRecordDao.kt     # 挿入・BPM推移/評価推移/崩れた音/過去の種目名のクエリ
 │   │       └── MistakeDao.kt         # 挿入・アクセント/単語別の集計クエリ
 │   └── repository/
@@ -64,7 +65,7 @@ app/src/main/java/com/abekazuki/koelog/
     │   ├── SessionDetailScreen.kt  # セッション詳細（全文表示・削除）
     │   └── SessionDetailViewModel.kt
     └── analytics/                  # 分析画面
-        ├── AnalyticsScreen.kt      # アクセント型別ミス数・よく間違える単語・BPM推移・滑舌の評価推移・崩れやすい音
+        ├── AnalyticsScreen.kt      # 練習の継続・アクセント型別ミス数・よく間違える単語・BPM推移・滑舌の評価推移・崩れやすい音
         ├── AnalyticsViewModel.kt
         └── RatingLineChart.kt      # 評価推移の折れ線グラフ（Canvas描画）
 ```
@@ -92,6 +93,8 @@ app/src/main/java/com/abekazuki/koelog/
 | DIはHiltではなく手動 | v1の規模では過剰。Applicationクラスでシングルトン生成 |
 | 画面単位でパッケージ分割 | Screen + ViewModel が1:1対応で見通しが良い |
 | 集計・検索クエリはDAOで実行 | 全件取得してKotlinで集計するより効率的 |
+| 練習の連続日数はKotlin側（`PracticeStats`）で計算 | 連続判定はSQLだと複雑になる。DAOは練習した日付の一覧だけを返し、計算は純粋関数にしてユニットテストできるようにした |
+| 連続記録は「今日未練習でも昨日まで続いていれば継続中」、日数はセッション数ではなく練習した日の数 | 朝の時点で記録が0に見えると続ける意欲が下がるため。1日に複数セッションあっても1日と数える |
 | セッション保存はRepository層でトランザクション化 | セッション本体・種目記録・間違いの3テーブルへの挿入を原子的に行うため |
 | スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
 | 例外としてv1からの更新だけは`fallbackToDestructiveMigrationFrom(1)`でDBを作り直す | v1はセッション導入前のスキーマ（`mistakes`に`sessionId`が無い）で、v1→v2はもともと作り直し前提だった。v1のまま残っていた端末が1→3の移行経路が無くクラッシュしたため |
@@ -105,4 +108,4 @@ app/src/main/java/com/abekazuki/koelog/
 | 記録 | 日付・ウォームアップ/滑舌・音読/気づきのメモ、滑舌の種目記録（種目名はプリセット/過去入力から選択、BPM(任意)、母音・子音の明瞭さと響きの5段階評価、崩れた音の行、種目メモ）、アクセント間違いをまとめて1つのセッションとして保存 |
 | 履歴 | セッション一覧（気づき・課題のキーワード検索、スワイプ削除）。カードタップで詳細画面へ |
 | 履歴詳細 | 選択したセッションの全文メモ・種目記録・アクセント間違いを表示。削除も可能 |
-| 分析 | アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング |
+| 分析 | 練習の継続（連続日数・最長記録・今月の練習日数）、アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング |
