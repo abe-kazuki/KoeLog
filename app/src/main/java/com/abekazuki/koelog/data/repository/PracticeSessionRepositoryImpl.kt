@@ -36,6 +36,16 @@ class PracticeSessionRepositoryImpl(
     override fun searchSessions(keyword: String): Flow<List<PracticeSession>> =
         sessionDao.search(keyword).map { list -> list.map { it.toDomain() } }
 
+    override fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>> =
+        sessionDao.getBetweenWithDetails(from, to).map { list -> list.map { it.toDomain() } }
+
+    override fun searchSessionsBetween(
+        keyword: String,
+        from: LocalDate,
+        to: LocalDate
+    ): Flow<List<PracticeSession>> =
+        sessionDao.searchBetween(keyword, from, to).map { list -> list.map { it.toDomain() } }
+
     override fun getSessionById(id: Long): Flow<PracticeSession?> =
         sessionDao.getByIdWithDetails(id).map { it?.toDomain() }
 

@@ -34,6 +34,27 @@ interface PracticeSessionDao {
     fun search(keyword: String): Flow<List<PracticeSessionWithDetails>>
 
     @Transaction
+    @Query(
+        """
+        SELECT * FROM practice_sessions
+        WHERE date BETWEEN :from AND :to
+        ORDER BY date DESC, createdAt DESC
+        """
+    )
+    fun getBetweenWithDetails(from: LocalDate, to: LocalDate): Flow<List<PracticeSessionWithDetails>>
+
+    @Transaction
+    @Query(
+        """
+        SELECT * FROM practice_sessions
+        WHERE (warmupMemo LIKE '%' || :keyword || '%' OR readingMemo LIKE '%' || :keyword || '%')
+          AND date BETWEEN :from AND :to
+        ORDER BY date DESC, createdAt DESC
+        """
+    )
+    fun searchBetween(keyword: String, from: LocalDate, to: LocalDate): Flow<List<PracticeSessionWithDetails>>
+
+    @Transaction
     @Query("SELECT * FROM practice_sessions WHERE id = :id")
     fun getByIdWithDetails(id: Long): Flow<PracticeSessionWithDetails?>
 

@@ -11,6 +11,9 @@ import java.time.LocalDate
 interface PracticeSessionRepository {
     fun getAllSessions(): Flow<List<PracticeSession>>
     fun searchSessions(keyword: String): Flow<List<PracticeSession>>
+    /** [from]〜[to]（両端を含む）の日付のセッション */
+    fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>>
+    fun searchSessionsBetween(keyword: String, from: LocalDate, to: LocalDate): Flow<List<PracticeSession>>
     fun getSessionById(id: Long): Flow<PracticeSession?>
     suspend fun addSession(session: PracticeSession)
     suspend fun deleteSession(session: PracticeSession)
