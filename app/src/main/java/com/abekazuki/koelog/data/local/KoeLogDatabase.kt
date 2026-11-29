@@ -36,6 +36,9 @@ abstract class KoeLogDatabase : RoomDatabase() {
                     "koelog_database"
                 )
                     .addMigrations(MIGRATION_2_3)
+                    // v1はセッション導入前のスキーマ（mistakesにsessionIdが無い）で、v1→v2はもともと作り直し前提だった。
+                    // v1から直接v3に上がる端末だけDBを作り直し、v2→v3は上のMigrationでデータを引き継ぐ
+                    .fallbackToDestructiveMigrationFrom(1)
                     .build()
                 INSTANCE = instance
                 instance
