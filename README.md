@@ -41,7 +41,7 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── relation/
 │   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
 │   │   └── dao/
-│   │       ├── PracticeSessionDao.kt # 一覧・検索・ID取得（すべてRelation付き）・練習した日付の取得
+│   │       ├── PracticeSessionDao.kt # 一覧・検索・期間指定の一覧/検索・ID取得（すべてRelation付き）・練習した日付の取得
 │   │       ├── DrillRecordDao.kt     # 挿入・BPM推移/評価推移/崩れた音/過去の種目名のクエリ
 │   │       └── MistakeDao.kt         # 挿入・アクセント/単語別の集計クエリ
 │   └── repository/
@@ -60,8 +60,9 @@ app/src/main/java/com/abekazuki/koelog/
     │   ├── RecordScreen.kt
     │   └── RecordViewModel.kt
     ├── history/                    # 履歴画面
-    │   ├── HistoryScreen.kt        # 検索バー付きセッション一覧、スワイプ削除
+    │   ├── HistoryScreen.kt        # 検索バー・期間フィルタ付きセッション一覧、スワイプ削除
     │   ├── HistoryViewModel.kt
+    │   ├── HistoryPeriod.kt        # 期間フィルタ（すべて/今週/今月）と基準日からの日付範囲の計算
     │   ├── SessionDetailScreen.kt  # セッション詳細（全文表示・削除）
     │   └── SessionDetailViewModel.kt
     └── analytics/                  # 分析画面
@@ -99,6 +100,7 @@ app/src/main/java/com/abekazuki/koelog/
 | スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
 | 例外としてv1からの更新だけは`fallbackToDestructiveMigrationFrom(1)`でDBを作り直す | v1はセッション導入前のスキーマ（`mistakes`に`sessionId`が無い）で、v1→v2はもともと作り直し前提だった。v1のまま残っていた端末が1→3の移行経路が無くクラッシュしたため |
 | 評価推移グラフは外部ライブラリを使わずCanvasで描画 | 3本の折れ線だけなので依存を増やすほどではない |
+| 履歴の期間フィルタは「すべて/今週/今月」のプリセット。週は月曜始まりで、範囲は週・月の全体 | 見返したい単位が「今週・今月」のため、日付を選ばせるより1タップで切り替えられる方を優先。期間の計算は`HistoryPeriod.range()`（純粋関数）で行い、絞り込みはDAOの`BETWEEN`で行う。範囲を今日までにしないのは、DatePickerで先の日付を選んだ記録も同じ週・月として見えるようにするため |
 | DatePickerの日付はUTC 0時のミリ秒で受け渡す | Material3のDatePickerの仕様。システムタイムゾーンで変換すると日本では初期選択が1日ずれる |
 
 ## 画面構成
@@ -106,6 +108,6 @@ app/src/main/java/com/abekazuki/koelog/
 | 画面 | 機能 |
 |------|------|
 | 記録 | 日付・ウォームアップ/滑舌・音読/気づきのメモ、滑舌の種目記録（種目名はプリセット/過去入力から選択、BPM(任意)、母音・子音の明瞭さと響きの5段階評価、崩れた音の行、種目メモ）、アクセント間違いをまとめて1つのセッションとして保存 |
-| 履歴 | セッション一覧（気づき・課題のキーワード検索、スワイプ削除）。カードタップで詳細画面へ |
+| 履歴 | セッション一覧（気づき・課題のキーワード検索、期間フィルタ（すべて/今週/今月）と件数表示、スワイプ削除）。検索と期間は組み合わせられる。カードタップで詳細画面へ |
 | 履歴詳細 | 選択したセッションの全文メモ・種目記録・アクセント間違いを表示。削除も可能 |
 | 分析 | 練習の継続（連続日数・最長記録・今月の練習日数）、アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング |

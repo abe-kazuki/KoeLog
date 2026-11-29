@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +14,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -37,6 +40,7 @@ fun HistoryScreen(
 ) {
     val sessions by viewModel.sessions.collectAsState()
     val query by viewModel.query.collectAsState()
+    val period by viewModel.period.collectAsState()
 
     Column(modifier = modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -47,8 +51,30 @@ fun HistoryScreen(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp)
         )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HistoryPeriod.entries.forEach { option ->
+                FilterChip(
+                    selected = period == option,
+                    onClick = { viewModel.updatePeriod(option) },
+                    label = { Text(option.label) }
+                )
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = "${sessions.size}件",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
         if (sessions.isEmpty()) {
             Box(
@@ -56,7 +82,11 @@ fun HistoryScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = if (query.isBlank()) "まだ記録がありません" else "見つかりませんでした",
+                    text = when {
+                        query.isNotBlank() -> "見つかりませんでした"
+                        period != HistoryPeriod.ALL -> "この期間の記録はありません"
+                        else -> "まだ記録がありません"
+                    },
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
