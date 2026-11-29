@@ -6,6 +6,7 @@ import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
 
 interface PracticeSessionRepository {
     fun getAllSessions(): Flow<List<PracticeSession>>
@@ -19,4 +20,5 @@ interface PracticeSessionRepository {
     fun getRatingHistory(): Flow<List<RatingHistoryPoint>>
     fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>>
     fun getExerciseNames(): Flow<List<String>>
+    fun getPracticeDates(): Flow<List<LocalDate>>
 }

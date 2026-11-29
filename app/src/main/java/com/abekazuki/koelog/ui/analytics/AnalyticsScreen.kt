@@ -31,6 +31,7 @@ fun AnalyticsScreen(
     val bpmHistory by viewModel.bpmHistory.collectAsState()
     val ratingHistory by viewModel.ratingHistory.collectAsState()
     val weakSoundCounts by viewModel.weakSoundCounts.collectAsState()
+    val practiceStats by viewModel.practiceStats.collectAsState()
 
     val ratedDays = ratingHistory.filter {
         it.vowelClarity != null || it.consonantClarity != null || it.resonance != null
@@ -38,7 +39,7 @@ fun AnalyticsScreen(
     val hasRatings = ratedDays.isNotEmpty()
 
     if (accentCounts.isEmpty() && topWords.isEmpty() && bpmHistory.isEmpty() &&
-        !hasRatings && weakSoundCounts.isEmpty()
+        !hasRatings && weakSoundCounts.isEmpty() && practiceStats.totalDays == 0
     ) {
         Box(
             modifier = modifier.fillMaxSize(),
@@ -57,6 +58,31 @@ fun AnalyticsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            if (practiceStats.totalDays > 0) {
+                Text(
+                    text = "練習の継続",
+                    style = MaterialTheme.typography.titleMedium
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    StatItem(label = "連続", value = practiceStats.currentStreak)
+                    StatItem(label = "最長", value = practiceStats.longestStreak)
+                    StatItem(label = "今月", value = practiceStats.daysThisMonth)
+                }
+                if (practiceStats.currentStreak == 0) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "今日練習すると連続記録がスタートします",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
             if (accentCounts.isNotEmpty()) {
                 Text(
                     text = "アクセント型別ミス数",
@@ -197,5 +223,20 @@ fun AnalyticsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun StatItem(label: String, value: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "${value}日",
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

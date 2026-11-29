@@ -5,11 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
 import com.abekazuki.koelog.data.model.KanaRow
+import com.abekazuki.koelog.data.model.PracticeStats
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.time.LocalDate
 
 class AnalyticsViewModel(
     repository: PracticeSessionRepository
@@ -34,4 +37,9 @@ class AnalyticsViewModel(
     val weakSoundCounts: StateFlow<List<Pair<KanaRow, Int>>> =
         repository.getWeakSoundCounts()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    val practiceStats: StateFlow<PracticeStats> =
+        repository.getPracticeDates()
+            .map { dates -> PracticeStats.from(dates, LocalDate.now()) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PracticeStats.EMPTY)
 }

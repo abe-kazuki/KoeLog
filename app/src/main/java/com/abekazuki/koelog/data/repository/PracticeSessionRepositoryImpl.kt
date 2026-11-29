@@ -19,6 +19,7 @@ import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -91,6 +92,8 @@ class PracticeSessionRepositoryImpl(
         }
 
     override fun getExerciseNames(): Flow<List<String>> = drillDao.getExerciseNames()
+
+    override fun getPracticeDates(): Flow<List<LocalDate>> = sessionDao.getPracticeDates()
 
     private fun PracticeSessionWithDetails.toDomain(): PracticeSession = PracticeSession(
         id = session.id,
