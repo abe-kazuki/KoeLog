@@ -1,0 +1,34 @@
+# KoeLog
+
+俳優志望者向けの練習記録 Android アプリ（Kotlin / Jetpack Compose / Room、MVVM + Repository）。
+構成・データの流れ・設計判断は README.md にまとまっている。構造に関わる変更の前に README の「設計判断」の表を読むこと。
+
+## ビルドとテスト
+
+シェルの PATH に Java が無い。Gradle を使うときは必ず Android Studio 同梱の JDK を指定する。
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+./gradlew testDebugUnitTest assembleDebug --console=plain
+```
+
+- 成否は出力の `BUILD SUCCESSFUL` で判断する。`| tail` などにパイプすると、失敗しても終了コードが 0 になる
+- ユニットテストは JUnit4、`app/src/test/` に置く。テスト名は日本語のバッククォート名（例：`` `今日未練習でも昨日まで続いていれば連続は途切れない` ``）
+- 計算ロジックは Room や Android に依存しない純粋関数に切り出し、ユニットテストを書く（例：`PracticeStats.from()`）
+- 画面の見た目はエージェントからは確認できない。UI を変えたら、PR の「未確認」欄にエミュレータで確認してほしい点を書く
+
+## 実装のルール
+
+- 集計は原則として DAO の SQL で行う。ただし連続判定のように SQL では複雑になるものは、DAO は素のデータだけを返し、Kotlin の純粋関数で計算する
+- DB スキーマを変えるときは:
+  - `@Database` の `version` を上げ、`Migrations.kt` に正式な `Migration` を追加する
+  - `fallbackToDestructiveMigration()` は使わない（実データがある）。例外は v1 からの更新だけ（`fallbackToDestructiveMigrationFrom(1)`）
+  - 過去のすべてのバージョンから最新まで、移行経路が揃っているか確認する
+- 仕様が曖昧なとき（例：「回数」はセッション数か日数か）は、実装前に聞く。聞けない状況なら、決めた前提を報告と PR の説明に明記する
+
+## Git と PR
+
+- 作業ブランチは最新の `origin/main` から切る。PR を作る前に `git log origin/main..HEAD` で、意図したコミットだけが入っているか確認する
+- コミットメッセージは `Add:` / `Fix:` / `Update:` に日本語の要約。本文に「何を・なぜ」を書く
+- 機能を追加・変更したら、同じコミットで README の構成図・設計判断・画面構成も更新する
+- PR は squash マージ（履歴を一直線に保つ）
