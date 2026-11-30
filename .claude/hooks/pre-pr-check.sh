@@ -24,7 +24,8 @@ repo="${CLAUDE_PROJECT_DIR:-$(printf '%s' "$input" | jq -r '.cwd // empty')}"
 cd "$repo" || exit 0
 
 block() {
-  printf '%s\n' "PR作成前チェックで止めました（.claude/hooks/pre-pr-check.sh）" "$@" >&2
+  printf '%s\n' "PR作成前チェックで止めました（.claude/hooks/pre-pr-check.sh）" "$@" \
+    "" "※ このコマンドは丸ごと実行されていません。&& や ; でつないだ git push やファイルの書き出し（heredoc など）も行われていないので、再実行の前に必要な部分を確認してください。" >&2
   exit 2
 }
 
