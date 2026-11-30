@@ -80,6 +80,11 @@ class PracticeSessionRepositoryImpl(
             rows.map { BpmHistoryPoint(exerciseName = it.exerciseName, bpm = it.bpm, date = it.date) }
         }
 
+    override fun getBestBpmByExercise(): Flow<Map<String, Int>> =
+        drillDao.getBestBpmByExercise().map { rows ->
+            rows.associate { it.exerciseName to it.bestBpm }
+        }
+
     override fun getRatingHistory(): Flow<List<RatingHistoryPoint>> =
         drillDao.getRatingHistory().map { rows ->
             rows.map {
