@@ -27,8 +27,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.abekazuki.koelog.data.model.SessionSummary
 import com.abekazuki.koelog.ui.components.ratingsLabel
 import com.abekazuki.koelog.ui.components.weakSoundsLabel
 import java.time.format.DateTimeFormatter
@@ -79,6 +81,9 @@ fun SessionDetailScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp)
             ) {
+                SessionSummaryRow(summary = SessionSummary.from(current))
+                Spacer(modifier = Modifier.height(20.dp))
+
                 if (current.warmupMemo.isNotBlank()) {
                     Text(text = "ウォームアップ・滑舌", style = MaterialTheme.typography.titleMedium)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -174,5 +179,36 @@ fun SessionDetailScreen(
                 }
             }
         }
+    }
+}
+
+/** このセッションで記録した種目数とアクセント間違いの数（同じ日付の別セッションは含まない） */
+@Composable
+private fun SessionSummaryRow(summary: SessionSummary) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly
+        ) {
+            SummaryItem(label = "種目", value = summary.drillCount)
+            SummaryItem(label = "アクセント間違い", value = summary.mistakeCount)
+        }
+    }
+}
+
+@Composable
+private fun SummaryItem(label: String, value: Int) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            text = "${value}件",
+            style = MaterialTheme.typography.headlineMedium
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
