@@ -29,6 +29,7 @@ fun AnalyticsScreen(
     val accentCounts by viewModel.accentCounts.collectAsState()
     val topWords by viewModel.topWords.collectAsState()
     val bpmHistory by viewModel.bpmHistory.collectAsState()
+    val bestBpmByExercise by viewModel.bestBpmByExercise.collectAsState()
     val ratingHistory by viewModel.ratingHistory.collectAsState()
     val weakSoundCounts by viewModel.weakSoundCounts.collectAsState()
     val practiceStats by viewModel.practiceStats.collectAsState()
@@ -158,10 +159,23 @@ fun AnalyticsScreen(
                 val byExercise = bpmHistory.groupBy { it.exerciseName }
                 byExercise.forEach { (exerciseName, points) ->
                     Column(modifier = Modifier.padding(vertical = 4.dp)) {
-                        Text(
-                            text = exerciseName,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = exerciseName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            bestBpmByExercise[exerciseName]?.let { best ->
+                                Text(
+                                    text = "自己ベスト $best",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                         Text(
                             text = points.takeLast(6).joinToString(" → ") { "${it.bpm}" },
                             style = MaterialTheme.typography.bodySmall,

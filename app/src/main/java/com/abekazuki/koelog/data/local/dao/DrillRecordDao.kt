@@ -9,6 +9,8 @@ import java.time.LocalDate
 
 data class BpmHistoryRow(val exerciseName: String, val bpm: Int, val date: LocalDate)
 
+data class BestBpmRow(val exerciseName: String, val bestBpm: Int)
+
 data class RatingHistoryRow(
     val date: LocalDate,
     val vowelClarity: Double?,
@@ -32,6 +34,17 @@ interface DrillRecordDao {
         """
     )
     fun getBpmHistory(): Flow<List<BpmHistoryRow>>
+
+    /** 種目ごとのこれまでの最高BPM（自己ベスト）。BPMを記録していない種目は含まない */
+    @Query(
+        """
+        SELECT exerciseName AS exerciseName, MAX(bpm) AS bestBpm
+        FROM drill_records
+        WHERE bpm IS NOT NULL
+        GROUP BY exerciseName
+        """
+    )
+    fun getBestBpmByExercise(): Flow<List<BestBpmRow>>
 
     @Query(
         """

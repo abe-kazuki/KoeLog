@@ -20,6 +20,8 @@ interface PracticeSessionRepository {
     fun countByCorrectAccent(): Flow<List<Pair<AccentType, Int>>>
     fun topMistakeWords(): Flow<List<Pair<String, Int>>>
     fun getBpmHistory(): Flow<List<BpmHistoryPoint>>
+    /** 種目名 → これまでの最高BPM（自己ベスト） */
+    fun getBestBpmByExercise(): Flow<Map<String, Int>>
     fun getRatingHistory(): Flow<List<RatingHistoryPoint>>
     fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>>
     fun getExerciseNames(): Flow<List<String>>

@@ -30,6 +30,10 @@ class AnalyticsViewModel(
         repository.getBpmHistory()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val bestBpmByExercise: StateFlow<Map<String, Int>> =
+        repository.getBestBpmByExercise()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
     val ratingHistory: StateFlow<List<RatingHistoryPoint>> =
         repository.getRatingHistory()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
