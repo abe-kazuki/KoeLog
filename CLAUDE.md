@@ -41,6 +41,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 ## Git と PR
 
 - 作業ブランチは最新の `origin/main` から切る。PR を作る前に `git log origin/main..HEAD` で、意図したコミットだけが入っているか確認する
+- `gh pr create` の前には Hook（`.claude/hooks/pre-pr-check.sh`）が動き、未コミットの変更・コミット一覧・ビルドとテストを確認する。ビルドが通ると、PR に入るコミットと変更ファイルを表示して一度止まる。一覧を確認し、問題なければ同じコマンドをもう一度実行する
 - コミットメッセージは `Add:` / `Fix:` / `Update:` に日本語の要約。本文に「何を・なぜ」を書く
 - 機能を追加・変更したら、同じコミットで README の構成図・設計判断・画面構成も更新する
 - PR は squash マージ（履歴を一直線に保つ）
