@@ -65,4 +65,41 @@ class PracticeStatsTest {
         assertEquals(1, stats.currentStreak)
         assertEquals(1, stats.totalDays)
     }
+
+    @Test
+    fun `今週の練習日数は月曜からを数え先週分は含めない`() {
+        // 2026-11-29 は日曜。今週は 11-23(月)〜11-29(日)
+        val dates = listOf(
+            LocalDate.of(2026, 11, 22),
+            LocalDate.of(2026, 11, 23),
+            LocalDate.of(2026, 11, 25),
+            LocalDate.of(2026, 11, 25),
+            today
+        )
+        assertEquals(3, PracticeStats.from(dates, today).daysThisWeek)
+    }
+
+    @Test
+    fun `月曜が基準日なら今週は月曜1日だけを数える`() {
+        val monday = LocalDate.of(2026, 11, 30)
+        val dates = listOf(today, monday)
+        assertEquals(1, PracticeStats.from(dates, monday).daysThisWeek)
+    }
+
+    @Test
+    fun `今週の先の日付の記録は今週の練習日数に含めない`() {
+        // 基準日 11-25(水)。同じ週の 11-27(金) はまだ来ていない
+        val wednesday = LocalDate.of(2026, 11, 25)
+        val dates = listOf(LocalDate.of(2026, 11, 23), wednesday, LocalDate.of(2026, 11, 27))
+        assertEquals(2, PracticeStats.from(dates, wednesday).daysThisWeek)
+    }
+
+    @Test
+    fun `月をまたぐ週は前月分の日も今週に含める`() {
+        // 2026-12-02(水) の週は 11-30(月)〜12-06(日)
+        val wednesday = LocalDate.of(2026, 12, 2)
+        val stats = PracticeStats.from(listOf(LocalDate.of(2026, 11, 30), wednesday), wednesday)
+        assertEquals(2, stats.daysThisWeek)
+        assertEquals(1, stats.daysThisMonth)
+    }
 }

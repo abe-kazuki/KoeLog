@@ -71,6 +71,7 @@ fun AnalyticsScreen(
                 ) {
                     StatItem(label = "連続", value = practiceStats.currentStreak)
                     StatItem(label = "最長", value = practiceStats.longestStreak)
+                    StatItem(label = "今週", value = practiceStats.daysThisWeek)
                     StatItem(label = "今月", value = practiceStats.daysThisMonth)
                 }
                 if (practiceStats.currentStreak == 0) {
