@@ -42,6 +42,7 @@ export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 
 - 作業ブランチは最新の `origin/main` から切る。PR を作る前に `git log origin/main..HEAD` で、意図したコミットだけが入っているか確認する
 - `gh pr create` の前には Hook（`.claude/hooks/pre-pr-check.sh`）が動き、未コミットの変更・コミット一覧・ビルドとテストを確認する。ビルドが通ると、PR に入るコミットと変更ファイルを表示して一度止まる。一覧を確認し、問題なければ同じコマンドをもう一度実行する
+  - Hook は PR を作るコマンドを実行するフォルダ（worktree も可）のブランチを確認する。worktree で作業したときは、先にそのフォルダへ移動してから `gh pr create` を実行する（`--head` で別のブランチは指定しない）
 - 変更をこのファイルと README の設計判断に照らして見直したいときは、レビュー専用のサブエージェント `koelog-reviewer`（`.claude/agents/koelog-reviewer.md`）を使える。対象はブランチの `origin/main...HEAD` か PR 番号。指摘だけを返し、ファイルは変更しない
 - コミットメッセージは `Add:` / `Fix:` / `Update:` に日本語の要約。本文に「何を・なぜ」を書く
 - 機能を追加・変更したら、同じコミットで README の構成図・設計判断・画面構成も更新する
