@@ -43,11 +43,12 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── relation/
 │   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
 │   │   └── dao/
-│   │       ├── PracticeSessionDao.kt # 一覧・検索・期間指定の一覧/検索・ID取得（すべてRelation付き）・練習した日付の取得
-│   │       ├── DrillRecordDao.kt     # 挿入・BPM推移/種目別の自己ベスト/評価推移/崩れた音/過去の種目名のクエリ
-│   │       └── MistakeDao.kt         # 挿入・アクセント/単語別の集計クエリ
+│   │       ├── PracticeSessionDao.kt # 一覧・検索・期間指定の一覧/検索・ID取得（すべてRelation付き）・列を指定した更新・練習した日付の取得
+│   │       ├── DrillRecordDao.kt     # 挿入・列を指定した更新・削除・BPM推移/種目別の自己ベスト/評価推移/崩れた音/過去の種目名のクエリ
+│   │       └── MistakeDao.kt         # 挿入・列を指定した更新・削除・アクセント/単語別の集計クエリ
 │   └── repository/
 │       ├── PracticeSessionRepository.kt
+│       ├── SessionNotFoundException.kt # 更新しようとした記録がすでに無いことを表す
 │       └── PracticeSessionRepositoryImpl.kt # Entity ↔ Domain の変換とトランザクションを担当
 │
 └── ui/                             # UI層
@@ -100,6 +101,7 @@ app/src/main/java/com/abekazuki/koelog/
 | 連続記録は「今日未練習でも昨日まで続いていれば継続中」、日数はセッション数ではなく練習した日の数 | 朝の時点で記録が0に見えると続ける意欲が下がるため。1日に複数セッションあっても1日と数える |
 | 分析画面の「今週」「今月」の練習日数は今日までを数える。週は月曜始まり | 週の区切りは履歴画面の期間フィルタに揃えた。「練習の継続」は実際にやった日を数える指標なので、DatePickerで先の日付を選んだ記録は含めない（履歴の期間フィルタは記録を見返す用途なので週・月の全体を対象にする）。`data/model`から`ui/history`の`HistoryPeriod`に依存しないよう、週の開始日は`PracticeStats`内で計算する |
 | セッション保存はRepository層でトランザクション化 | セッション本体・種目記録・間違いの3テーブルへの挿入を原子的に行うため |
+| 記録の更新は、今の記録との差分（`SessionChanges`）だけを列を指定した`UPDATE`などで反映する | 全部消して入れ直すと、子のIDと作成日時が変わる。`@Insert(REPLACE)`は行を削除してから挿入するので、外部キーのCASCADEで子が消える。変えていない子には触らず、件数が想定と違えばすべて取り消す。`UPDATE`と`DELETE`は`sessionId`も条件に入れ、ほかのセッションの子に触らない |
 | スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
 | 例外としてv1からの更新だけは`fallbackToDestructiveMigrationFrom(1)`でDBを作り直す | v1はセッション導入前のスキーマ（`mistakes`に`sessionId`が無い）で、v1→v2はもともと作り直し前提だった。v1のまま残っていた端末が1→3の移行経路が無くクラッシュしたため |
 | BPMの自己ベストは種目ごとの全期間の最高BPMをDAOの`MAX`で集計 | 推移は直近6回しか見えないため、それより前に出した最高記録も目標として見えるようにした。種目名の完全一致でまとめ、BPMを記録していない回は除外する |

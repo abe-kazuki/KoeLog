@@ -16,6 +16,13 @@ interface PracticeSessionRepository {
     fun searchSessionsBetween(keyword: String, from: LocalDate, to: LocalDate): Flow<List<PracticeSession>>
     fun getSessionById(id: Long): Flow<PracticeSession?>
     suspend fun addSession(session: PracticeSession)
+    /**
+     * [session] の内容で保存済みの記録を更新する。変わったものだけを反映し、ID と作成日時は変えない。
+     * 失敗したときは何も変わらない。
+     *
+     * @throws SessionNotFoundException 記録が無いとき（作り直さない）
+     */
+    suspend fun updateSession(session: PracticeSession)
     suspend fun deleteSession(session: PracticeSession)
     fun countByCorrectAccent(): Flow<List<Pair<AccentType, Int>>>
     fun topMistakeWords(): Flow<List<Pair<String, Int>>>
