@@ -30,6 +30,7 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
 │   │   ├── PracticeStats.kt       # 練習の継続指標（連続日数・最長記録・今週/今月の練習日数）の計算
 │   │   ├── SessionSummary.kt      # 履歴詳細向けの1セッション分のまとめ（種目数・アクセント間違い数）の計算
+│   │   ├── SessionChanges.kt      # 記録の編集前と編集後の差分（追加・更新・削除する子）の計算
 │   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
 │   ├── local/
 │   │   ├── KoeLogDatabase.kt      # Room Database
