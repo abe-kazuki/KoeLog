@@ -1,5 +1,6 @@
 package com.abekazuki.koelog.ui.record
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +43,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,24 +53,38 @@ import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.ui.components.AccentTypeSelector
 import com.abekazuki.koelog.ui.components.RatingSelector
 import com.abekazuki.koelog.ui.components.summary
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val dateFormatter = DateTimeFormatter.ofPattern("M/d (E)", Locale.JAPANESE)
+private val dateWithYearFormatter = DateTimeFormatter.ofPattern("yyyy/M/d (E)", Locale.JAPANESE)
 
-/** 記録の入力欄。新規（[RecordScreen]）と編集（[SessionEditScreen]）で共用する */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/**
+ * 記録の入力欄。新規（[RecordScreen]）と編集（[SessionEditScreen]）で共用する
+ *
+ * @param showYear 日付に年を出すか。編集では古い記録も開くので出す
+ */
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
+    ExperimentalFoundationApi::class
+)
 @Composable
 fun SessionForm(
     viewModel: RecordViewModel,
     saveLabel: String,
+    showYear: Boolean,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
     val exerciseSuggestions by viewModel.exerciseSuggestions.collectAsState()
     var showDatePicker by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val drillSection = remember { BringIntoViewRequester() }
+    val mistakeSection = remember { BringIntoViewRequester() }
 
     if (showDatePicker) {
         val datePickerState = rememberDatePickerState(
@@ -100,7 +118,7 @@ fun SessionForm(
             .padding(16.dp)
     ) {
         OutlinedTextField(
-            value = state.date.format(dateFormatter),
+            value = state.date.format(if (showYear) dateWithYearFormatter else dateFormatter),
             onValueChange = {},
             readOnly = true,
             label = { Text("日付") },
@@ -136,7 +154,11 @@ fun SessionForm(
         HorizontalDivider()
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(text = "滑舌・種目記録", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "滑舌・種目記録",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.bringIntoViewRequester(drillSection)
+        )
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
@@ -232,7 +254,13 @@ fun SessionForm(
             state.drillEntries.forEachIndexed { index, entry ->
                 InputChip(
                     selected = index == state.editingDrillIndex,
-                    onClick = { viewModel.startEditDrill(index) },
+                    onClick = {
+                        viewModel.startEditDrill(index)
+                        // 入力欄は一覧より上にあるので、画面の外なら見える位置まで動かす
+                        if (viewModel.uiState.value.editingDrillIndex == index) {
+                            scope.launch { drillSection.bringIntoView() }
+                        }
+                    },
                     label = { Text(entry.summary(), maxLines = 2) },
                     trailingIcon = {
                         IconButton(onClick = { viewModel.removeDrillEntry(index) }) {
@@ -250,7 +278,11 @@ fun SessionForm(
         HorizontalDivider()
         Spacer(modifier = Modifier.height(16.dp))
 
-        Text(text = "気になったアクセント間違い", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "気になったアクセント間違い",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.bringIntoViewRequester(mistakeSection)
+        )
         Spacer(modifier = Modifier.height(8.dp))
 
         OutlinedTextField(
@@ -305,7 +337,12 @@ fun SessionForm(
             state.mistakeEntries.forEachIndexed { index, entry ->
                 InputChip(
                     selected = index == state.editingMistakeIndex,
-                    onClick = { viewModel.startEditMistake(index) },
+                    onClick = {
+                        viewModel.startEditMistake(index)
+                        if (viewModel.uiState.value.editingMistakeIndex == index) {
+                            scope.launch { mistakeSection.bringIntoView() }
+                        }
+                    },
                     label = { Text("${entry.word}: ${entry.correctAccent.displayName}→${entry.wrongAccent.displayName}") },
                     trailingIcon = {
                         IconButton(onClick = { viewModel.removeMistakeEntry(index) }) {

@@ -91,6 +91,7 @@ fun SessionEditScreen(
             SessionForm(
                 viewModel = viewModel,
                 saveLabel = "更新する",
+                showYear = true,
                 modifier = Modifier.padding(innerPadding)
             )
         }
