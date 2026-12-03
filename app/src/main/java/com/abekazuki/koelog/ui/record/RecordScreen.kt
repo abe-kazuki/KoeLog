@@ -225,7 +225,7 @@ fun RecordScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedButton(onClick = viewModel::addDrillEntry, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = viewModel::applyDrillInput, modifier = Modifier.fillMaxWidth()) {
             Text("この種目を追加")
         }
 
@@ -293,7 +293,7 @@ fun RecordScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        OutlinedButton(onClick = viewModel::addMistakeEntry, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = viewModel::applyMistakeInput, modifier = Modifier.fillMaxWidth()) {
             Text("この間違いを追加")
         }
 
