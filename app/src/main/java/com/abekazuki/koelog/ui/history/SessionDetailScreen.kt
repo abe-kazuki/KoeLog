@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -46,6 +47,7 @@ private val dateFormatter = DateTimeFormatter.ofPattern("yyyy/M/d (E)", Locale.J
 fun SessionDetailScreen(
     viewModel: SessionDetailViewModel,
     onBack: () -> Unit,
+    onEdit: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val session by viewModel.session.collectAsState()
@@ -75,7 +77,10 @@ fun SessionDetailScreen(
                     }
                 },
                 actions = {
-                    if (session != null) {
+                    session?.let { current ->
+                        IconButton(onClick = { onEdit(current.id) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "編集")
+                        }
                         IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "削除")
                         }

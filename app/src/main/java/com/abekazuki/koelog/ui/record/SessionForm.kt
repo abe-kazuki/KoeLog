@@ -56,7 +56,7 @@ import java.util.Locale
 
 private val dateFormatter = DateTimeFormatter.ofPattern("M/d (E)", Locale.JAPANESE)
 
-/** 記録の入力欄。新規（[RecordScreen]）と編集（編集画面）で共用する */
+/** 記録の入力欄。新規（[RecordScreen]）と編集（[SessionEditScreen]）で共用する */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SessionForm(
