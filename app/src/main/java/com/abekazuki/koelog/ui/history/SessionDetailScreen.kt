@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +28,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -43,9 +47,24 @@ private val dateFormatter = DateTimeFormatter.ofPattern("yyyy/M/d (E)", Locale.J
 fun SessionDetailScreen(
     viewModel: SessionDetailViewModel,
     onBack: () -> Unit,
+    onEdit: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val session by viewModel.session.collectAsState()
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    val deleting = session
+    if (showDeleteDialog && deleting != null) {
+        DeleteSessionDialog(
+            session = deleting,
+            onConfirm = {
+                showDeleteDialog = false
+                viewModel.delete(deleting)
+                onBack()
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -59,10 +78,10 @@ fun SessionDetailScreen(
                 },
                 actions = {
                     session?.let { current ->
-                        IconButton(onClick = {
-                            viewModel.delete(current)
-                            onBack()
-                        }) {
+                        IconButton(onClick = { onEdit(current.id) }) {
+                            Icon(Icons.Default.Edit, contentDescription = "編集")
+                        }
+                        IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "削除")
                         }
                     }

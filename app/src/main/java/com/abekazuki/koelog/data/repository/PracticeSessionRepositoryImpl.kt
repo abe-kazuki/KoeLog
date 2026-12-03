@@ -12,10 +12,12 @@ import com.abekazuki.koelog.data.local.relation.PracticeSessionWithDetails
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
 import com.abekazuki.koelog.data.model.DrillRecord
+import com.abekazuki.koelog.data.model.ItemChanges
 import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
+import com.abekazuki.koelog.data.model.SessionChanges
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -58,6 +60,69 @@ class PracticeSessionRepositoryImpl(
             if (session.mistakes.isNotEmpty()) {
                 mistakeDao.insertAll(session.mistakes.map { it.toEntity(sessionId) })
             }
+        }
+    }
+
+    override suspend fun updateSession(session: PracticeSession) {
+        database.withTransaction {
+            val before = sessionDao.findByIdWithDetails(session.id)?.toDomain()
+                ?: throw SessionNotFoundException(session.id)
+            val changes = SessionChanges.between(before, session)
+
+            val updated = sessionDao.updateContent(
+                id = session.id,
+                date = session.date,
+                warmupMemo = session.warmupMemo,
+                readingMemo = session.readingMemo
+            )
+            check(updated == 1) { "記録を更新できなかった: ${session.id}" }
+            applyDrillRecordChanges(session.id, changes.drillRecords)
+            applyMistakeChanges(session.id, changes.mistakes)
+        }
+    }
+
+    private suspend fun applyDrillRecordChanges(sessionId: Long, changes: ItemChanges<DrillRecord>) {
+        if (changes.toDeleteIds.isNotEmpty()) {
+            val deleted = drillDao.deleteByIds(sessionId, changes.toDeleteIds)
+            check(deleted == changes.toDeleteIds.size) { "種目記録を削除できなかった: ${changes.toDeleteIds}" }
+        }
+        changes.toUpdate.map { it.toEntity(sessionId) }.forEach { entity ->
+            val updated = drillDao.updateContent(
+                sessionId = sessionId,
+                id = entity.id,
+                exerciseName = entity.exerciseName,
+                bpm = entity.bpm,
+                vowelClarity = entity.vowelClarity,
+                consonantClarity = entity.consonantClarity,
+                resonance = entity.resonance,
+                weakSounds = entity.weakSounds,
+                memo = entity.memo
+            )
+            check(updated == 1) { "種目記録を更新できなかった: ${entity.id}" }
+        }
+        if (changes.toInsert.isNotEmpty()) {
+            drillDao.insertAll(changes.toInsert.map { it.toEntity(sessionId) })
+        }
+    }
+
+    private suspend fun applyMistakeChanges(sessionId: Long, changes: ItemChanges<Mistake>) {
+        if (changes.toDeleteIds.isNotEmpty()) {
+            val deleted = mistakeDao.deleteByIds(sessionId, changes.toDeleteIds)
+            check(deleted == changes.toDeleteIds.size) { "間違いを削除できなかった: ${changes.toDeleteIds}" }
+        }
+        changes.toUpdate.map { it.toEntity(sessionId) }.forEach { entity ->
+            val updated = mistakeDao.updateContent(
+                sessionId = sessionId,
+                id = entity.id,
+                word = entity.word,
+                correctAccentCode = entity.correctAccentCode,
+                wrongAccentCode = entity.wrongAccentCode,
+                memo = entity.memo
+            )
+            check(updated == 1) { "間違いを更新できなかった: ${entity.id}" }
+        }
+        if (changes.toInsert.isNotEmpty()) {
+            mistakeDao.insertAll(changes.toInsert.map { it.toEntity(sessionId) })
         }
     }
 
@@ -115,8 +180,9 @@ class PracticeSessionRepositoryImpl(
         date = session.date,
         warmupMemo = session.warmupMemo,
         readingMemo = session.readingMemo,
-        drillRecords = drillRecords.map { it.toDomain() },
-        mistakes = mistakes.map { it.toDomain() },
+        // @Relation の取得順は保証されないので、追加した順（ID順）に並べる
+        drillRecords = drillRecords.sortedBy { it.id }.map { it.toDomain() },
+        mistakes = mistakes.sortedBy { it.id }.map { it.toDomain() },
         createdAt = LocalDateTime.ofInstant(
             Instant.ofEpochMilli(session.createdAt),
             ZoneId.systemDefault()

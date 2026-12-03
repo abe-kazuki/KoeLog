@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -37,9 +38,12 @@ import com.abekazuki.koelog.ui.history.SessionDetailViewModel
 import com.abekazuki.koelog.ui.navigation.KoeLogDestination
 import com.abekazuki.koelog.ui.record.RecordScreen
 import com.abekazuki.koelog.ui.record.RecordViewModel
+import com.abekazuki.koelog.ui.record.SessionEditScreen
 import com.abekazuki.koelog.ui.theme.KoeLogTheme
+import kotlinx.coroutines.launch
 
 private const val SESSION_DETAIL_ROUTE = "session_detail/{sessionId}"
+private const val SESSION_EDIT_ROUTE = "session_edit/{sessionId}"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +62,16 @@ class MainActivity : ComponentActivity() {
 fun KoeLogApp(repository: PracticeSessionRepository) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    /** 編集画面を閉じて知らせる。続けて呼ばれても、その下の詳細までは閉じない */
+    fun closeEdit(message: String? = null) {
+        val closed = navController.popBackStack(SESSION_EDIT_ROUTE, inclusive = true)
+        if (closed && message != null) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            scope.launch { snackbarHostState.showSnackbar(message) }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -129,7 +143,26 @@ fun KoeLogApp(repository: PracticeSessionRepository) {
                 )
                 SessionDetailScreen(
                     viewModel = vm,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id ->
+                        navController.navigate("session_edit/$id") { launchSingleTop = true }
+                    }
+                )
+            }
+            composable(
+                route = SESSION_EDIT_ROUTE,
+                arguments = listOf(navArgument("sessionId") { type = NavType.LongType })
+            ) { backStackEntry ->
+                val sessionId = backStackEntry.arguments?.getLong("sessionId") ?: 0L
+                val vm: RecordViewModel = viewModel(
+                    factory = viewModelFactory { RecordViewModel(repository, editSessionId = sessionId) }
+                )
+                SessionEditScreen(
+                    viewModel = vm,
+                    snackbarHostState = snackbarHostState,
+                    onBack = { closeEdit() },
+                    onSaved = { closeEdit("更新しました") },
+                    onNotFound = { closeEdit("記録が見つかりません") }
                 )
             }
         }

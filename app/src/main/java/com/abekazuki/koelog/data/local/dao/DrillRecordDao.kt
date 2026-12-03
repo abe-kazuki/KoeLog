@@ -24,6 +24,32 @@ interface DrillRecordDao {
     @Insert
     suspend fun insertAll(records: List<DrillRecordEntity>)
 
+    /** ほかのセッションの種目記録は更新しない。更新した件数を返す */
+    @Query(
+        """
+        UPDATE drill_records
+        SET exerciseName = :exerciseName, bpm = :bpm, vowelClarity = :vowelClarity,
+            consonantClarity = :consonantClarity, resonance = :resonance,
+            weakSounds = :weakSounds, memo = :memo
+        WHERE id = :id AND sessionId = :sessionId
+        """
+    )
+    suspend fun updateContent(
+        sessionId: Long,
+        id: Long,
+        exerciseName: String,
+        bpm: Int?,
+        vowelClarity: Int?,
+        consonantClarity: Int?,
+        resonance: Int?,
+        weakSounds: String,
+        memo: String
+    ): Int
+
+    /** ほかのセッションの種目記録は削除しない。削除した件数を返す */
+    @Query("DELETE FROM drill_records WHERE sessionId = :sessionId AND id IN (:ids)")
+    suspend fun deleteByIds(sessionId: Long, ids: List<Long>): Int
+
     @Query(
         """
         SELECT d.exerciseName AS exerciseName, d.bpm AS bpm, s.date AS date

@@ -1,60 +1,50 @@
 package com.abekazuki.koelog.ui.record
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.DrillRecord
 import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.defaultExercisePresets
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
+import com.abekazuki.koelog.data.repository.SessionNotFoundException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
-
-data class MistakeDraft(
-    val word: String,
-    val correctAccent: AccentType,
-    val wrongAccent: AccentType,
-    val memo: String = ""
-)
-
-data class RecordUiState(
-    val date: LocalDate = LocalDate.now(),
-    val warmupMemo: String = "",
-    val readingMemo: String = "",
-    val drillNameInput: String = "",
-    val drillBpmInput: String = "",
-    val drillVowelInput: Int? = null,
-    val drillConsonantInput: Int? = null,
-    val drillResonanceInput: Int? = null,
-    val drillWeakSoundsInput: Set<KanaRow> = emptySet(),
-    val drillMemoInput: String = "",
-    val drillEntries: List<DrillRecord> = emptyList(),
-    val mistakeWordInput: String = "",
-    val mistakeCorrectInput: AccentType? = null,
-    val mistakeWrongInput: AccentType? = null,
-    val mistakeMemoInput: String = "",
-    val mistakeEntries: List<MistakeDraft> = emptyList()
-)
 
 sealed class RecordEvent {
     data object Saved : RecordEvent()
     data class Error(val message: String) : RecordEvent()
 }
 
+/**
+ * 記録の入力画面の ViewModel。新規と編集で共用する。
+ *
+ * @param editSessionId 編集する記録の ID。null なら新規
+ */
 class RecordViewModel(
-    private val repository: PracticeSessionRepository
+    private val repository: PracticeSessionRepository,
+    private val editSessionId: Long? = null
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(RecordUiState())
+    /** 編集前の記録。新規と、読み込むまでは null */
+    private var original: PracticeSession? = null
+
+    private val _uiState = MutableStateFlow(
+        RecordUiState(
+            loadState = if (editSessionId == null) RecordLoadState.READY else RecordLoadState.LOADING
+        )
+    )
     val uiState: StateFlow<RecordUiState> = _uiState
 
     private val _events = MutableSharedFlow<RecordEvent>()
@@ -69,170 +59,186 @@ class RecordViewModel(
             defaultExercisePresets.map { it.name }
         )
 
+    init {
+        if (editSessionId != null) {
+            viewModelScope.launch { load(editSessionId) }
+        }
+    }
+
+    /** 購読し続けると DB の変化で入力中の内容が上書きされるので、一度だけ読む */
+    private suspend fun load(sessionId: Long) {
+        val session = repository.getSessionById(sessionId).first()
+        original = session
+        _uiState.value = if (session == null) {
+            RecordUiState(loadState = RecordLoadState.NOT_FOUND)
+        } else {
+            RecordUiState.from(session)
+        }
+    }
+
+    /** 編集画面を、保存せずに閉じると失われる変更があるか */
+    fun hasUnsavedChanges(): Boolean {
+        val state = _uiState.value
+        return !state.isSaved && original?.let { state.hasChangesFrom(it) } == true
+    }
+
+    /**
+     * 編集画面から戻ろうとしたとき。変更があれば破棄の確認を出す。
+     *
+     * @return 今すぐ閉じてよいか
+     */
+    fun requestClose(): Boolean {
+        if (_uiState.value.isSaving) return false
+        if (!hasUnsavedChanges()) return true
+        _uiState.update { it.copy(isConfirmingDiscard = true) }
+        return false
+    }
+
+    fun cancelDiscard() {
+        _uiState.update { it.copy(isConfirmingDiscard = false) }
+    }
+
     fun updateDate(date: LocalDate) {
-        _uiState.value = _uiState.value.copy(date = date)
+        updateInput { it.copy(date = date) }
     }
 
     fun updateWarmupMemo(memo: String) {
-        _uiState.value = _uiState.value.copy(warmupMemo = memo)
+        updateInput { it.copy(warmupMemo = memo) }
     }
 
     fun updateReadingMemo(memo: String) {
-        _uiState.value = _uiState.value.copy(readingMemo = memo)
+        updateInput { it.copy(readingMemo = memo) }
     }
 
     fun updateDrillNameInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillNameInput = value)
+        updateInput { it.copy(drillNameInput = value) }
     }
 
     fun updateDrillBpmInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillBpmInput = value)
+        updateInput { it.copy(drillBpmInput = value) }
     }
 
     fun updateDrillVowel(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillVowelInput = value)
+        updateInput { it.copy(drillVowelInput = value) }
     }
 
     fun updateDrillConsonant(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillConsonantInput = value)
+        updateInput { it.copy(drillConsonantInput = value) }
     }
 
     fun updateDrillResonance(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillResonanceInput = value)
+        updateInput { it.copy(drillResonanceInput = value) }
     }
 
     fun toggleDrillWeakSound(row: KanaRow) {
-        val current = _uiState.value.drillWeakSoundsInput
-        _uiState.value = _uiState.value.copy(
-            drillWeakSoundsInput = if (row in current) current - row else current + row
-        )
+        updateInput {
+            val current = it.drillWeakSoundsInput
+            it.copy(drillWeakSoundsInput = if (row in current) current - row else current + row)
+        }
     }
 
     fun updateDrillMemoInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillMemoInput = value)
+        updateInput { it.copy(drillMemoInput = value) }
     }
 
-    fun addDrillEntry() {
-        val state = _uiState.value
-        val bpmText = state.drillBpmInput.trim()
-        val bpm = bpmText.toIntOrNull()
+    fun startEditDrill(index: Int) = applyInput { it.startEditDrill(index) }
 
-        viewModelScope.launch {
-            when {
-                state.drillNameInput.isBlank() -> _events.emit(RecordEvent.Error("種目名を入力してください"))
-                bpmText.isNotEmpty() && bpm == null -> _events.emit(RecordEvent.Error("BPMは数値で入力してください"))
-                else -> {
-                    _uiState.value = state.copy(
-                        drillEntries = state.drillEntries + DrillRecord(
-                            exerciseName = state.drillNameInput.trim(),
-                            bpm = bpm,
-                            vowelClarity = state.drillVowelInput,
-                            consonantClarity = state.drillConsonantInput,
-                            resonance = state.drillResonanceInput,
-                            weakSounds = KanaRow.entries.filter { it in state.drillWeakSoundsInput },
-                            memo = state.drillMemoInput.trim()
-                        ),
-                        drillNameInput = "",
-                        drillBpmInput = "",
-                        drillVowelInput = null,
-                        drillConsonantInput = null,
-                        drillResonanceInput = null,
-                        drillWeakSoundsInput = emptySet(),
-                        drillMemoInput = ""
-                    )
-                }
-            }
-        }
+    fun clearDrillInput() {
+        updateInput { it.clearDrillInput() }
     }
+
+    fun applyDrillInput() = applyInput { it.applyDrillInput() }
 
     fun removeDrillEntry(index: Int) {
-        val entries = _uiState.value.drillEntries.toMutableList()
-        entries.removeAt(index)
-        _uiState.value = _uiState.value.copy(drillEntries = entries)
+        updateInput { it.removeDrill(index) }
     }
 
     fun updateMistakeWordInput(value: String) {
-        _uiState.value = _uiState.value.copy(mistakeWordInput = value)
+        updateInput { it.copy(mistakeWordInput = value) }
     }
 
     fun updateMistakeCorrectInput(accent: AccentType) {
-        _uiState.value = _uiState.value.copy(mistakeCorrectInput = accent)
+        updateInput { it.copy(mistakeCorrectInput = accent) }
     }
 
     fun updateMistakeWrongInput(accent: AccentType) {
-        _uiState.value = _uiState.value.copy(mistakeWrongInput = accent)
+        updateInput { it.copy(mistakeWrongInput = accent) }
     }
 
     fun updateMistakeMemoInput(value: String) {
-        _uiState.value = _uiState.value.copy(mistakeMemoInput = value)
+        updateInput { it.copy(mistakeMemoInput = value) }
     }
 
-    fun addMistakeEntry() {
-        val state = _uiState.value
+    fun startEditMistake(index: Int) = applyInput { it.startEditMistake(index) }
 
-        viewModelScope.launch {
-            when {
-                state.mistakeWordInput.isBlank() -> _events.emit(RecordEvent.Error("単語を入力してください"))
-                state.mistakeCorrectInput == null || state.mistakeWrongInput == null ->
-                    _events.emit(RecordEvent.Error("アクセント型を選択してください"))
-                state.mistakeCorrectInput == state.mistakeWrongInput ->
-                    _events.emit(RecordEvent.Error("正しいアクセントと間違えたアクセントが同じです"))
-                else -> {
-                    _uiState.value = state.copy(
-                        mistakeEntries = state.mistakeEntries + MistakeDraft(
-                            word = state.mistakeWordInput.trim(),
-                            correctAccent = state.mistakeCorrectInput,
-                            wrongAccent = state.mistakeWrongInput,
-                            memo = state.mistakeMemoInput.trim()
-                        ),
-                        mistakeWordInput = "",
-                        mistakeCorrectInput = null,
-                        mistakeWrongInput = null,
-                        mistakeMemoInput = ""
-                    )
-                }
-            }
+    fun clearMistakeInput() {
+        updateInput { it.clearMistakeInput() }
+    }
+
+    fun applyMistakeInput() = applyInput { it.applyMistakeInput() }
+
+    fun removeMistakeEntry(index: Int) {
+        updateInput { it.removeMistake(index) }
+    }
+
+    /** 入力の操作を状態に反映する。できないときは理由を知らせ、入力は残す */
+    private fun applyInput(operation: (RecordUiState) -> InputResult) {
+        when (val result = operation(_uiState.value)) {
+            is InputResult.Applied -> updateInput { result.state }
+            is InputResult.Rejected -> notifyError(result.message)
         }
     }
 
-    fun removeMistakeEntry(index: Int) {
-        val entries = _uiState.value.mistakeEntries.toMutableList()
-        entries.removeAt(index)
-        _uiState.value = _uiState.value.copy(mistakeEntries = entries)
+    /** 保存は押した時点の内容で行うので、保存中と保存後の入力は受け付けない（黙って失われないように） */
+    private fun updateInput(operation: (RecordUiState) -> RecordUiState) {
+        _uiState.update { if (it.isSaving || it.isSaved) it else operation(it) }
+    }
+
+    private fun notifyError(message: String) {
+        viewModelScope.launch { _events.emit(RecordEvent.Error(message)) }
     }
 
     fun save() {
         val state = _uiState.value
+        // 続けて押されても、二重に保存しない
+        if (state.loadState != RecordLoadState.READY || state.isSaving || state.isSaved) return
 
+        state.saveError()?.let {
+            notifyError(it)
+            return
+        }
+
+        _uiState.update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            val isEmpty = state.warmupMemo.isBlank() &&
-                state.readingMemo.isBlank() &&
-                state.drillEntries.isEmpty() &&
-                state.mistakeEntries.isEmpty()
-
-            if (isEmpty) {
-                _events.emit(RecordEvent.Error("何か記録する内容を入力してください"))
+            try {
+                if (editSessionId == null) {
+                    repository.addSession(state.toSession())
+                } else {
+                    repository.updateSession(state.toSession(original))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "記録を保存できなかった", e)
+                _uiState.update { it.copy(isSaving = false) }
+                notifyError(
+                    if (e is SessionNotFoundException) "記録が見つかりません。削除された可能性があります"
+                    else "保存できませんでした"
+                )
                 return@launch
             }
 
-            repository.addSession(
-                PracticeSession(
-                    date = state.date,
-                    warmupMemo = state.warmupMemo.trim(),
-                    readingMemo = state.readingMemo.trim(),
-                    drillRecords = state.drillEntries,
-                    mistakes = state.mistakeEntries.map {
-                        Mistake(
-                            word = it.word,
-                            correctAccent = it.correctAccent,
-                            wrongAccent = it.wrongAccent,
-                            memo = it.memo
-                        )
-                    }
-                )
-            )
-            _uiState.value = RecordUiState()
-            _events.emit(RecordEvent.Saved)
+            if (editSessionId == null) {
+                _uiState.value = RecordUiState()
+                _events.emit(RecordEvent.Saved)
+            } else {
+                // 画面が閉じるまでの間に「変更あり」とならないよう、入力は空にしない
+                _uiState.update { it.copy(isSaving = false, isSaved = true) }
+            }
         }
+    }
+
+    private companion object {
+        const val TAG = "RecordViewModel"
     }
 }
