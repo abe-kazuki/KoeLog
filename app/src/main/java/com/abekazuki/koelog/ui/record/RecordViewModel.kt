@@ -82,95 +82,116 @@ class RecordViewModel(
         return !state.isSaved && original?.let { state.hasChangesFrom(it) } == true
     }
 
+    /**
+     * 編集画面から戻ろうとしたとき。変更があれば破棄の確認を出す。
+     *
+     * @return 今すぐ閉じてよいか
+     */
+    fun requestClose(): Boolean {
+        if (_uiState.value.isSaving) return false
+        if (!hasUnsavedChanges()) return true
+        _uiState.update { it.copy(isConfirmingDiscard = true) }
+        return false
+    }
+
+    fun cancelDiscard() {
+        _uiState.update { it.copy(isConfirmingDiscard = false) }
+    }
+
     fun updateDate(date: LocalDate) {
-        _uiState.value = _uiState.value.copy(date = date)
+        updateInput { it.copy(date = date) }
     }
 
     fun updateWarmupMemo(memo: String) {
-        _uiState.value = _uiState.value.copy(warmupMemo = memo)
+        updateInput { it.copy(warmupMemo = memo) }
     }
 
     fun updateReadingMemo(memo: String) {
-        _uiState.value = _uiState.value.copy(readingMemo = memo)
+        updateInput { it.copy(readingMemo = memo) }
     }
 
     fun updateDrillNameInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillNameInput = value)
+        updateInput { it.copy(drillNameInput = value) }
     }
 
     fun updateDrillBpmInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillBpmInput = value)
+        updateInput { it.copy(drillBpmInput = value) }
     }
 
     fun updateDrillVowel(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillVowelInput = value)
+        updateInput { it.copy(drillVowelInput = value) }
     }
 
     fun updateDrillConsonant(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillConsonantInput = value)
+        updateInput { it.copy(drillConsonantInput = value) }
     }
 
     fun updateDrillResonance(value: Int?) {
-        _uiState.value = _uiState.value.copy(drillResonanceInput = value)
+        updateInput { it.copy(drillResonanceInput = value) }
     }
 
     fun toggleDrillWeakSound(row: KanaRow) {
-        val current = _uiState.value.drillWeakSoundsInput
-        _uiState.value = _uiState.value.copy(
-            drillWeakSoundsInput = if (row in current) current - row else current + row
-        )
+        updateInput {
+            val current = it.drillWeakSoundsInput
+            it.copy(drillWeakSoundsInput = if (row in current) current - row else current + row)
+        }
     }
 
     fun updateDrillMemoInput(value: String) {
-        _uiState.value = _uiState.value.copy(drillMemoInput = value)
+        updateInput { it.copy(drillMemoInput = value) }
     }
 
     fun startEditDrill(index: Int) = applyInput { it.startEditDrill(index) }
 
     fun clearDrillInput() {
-        _uiState.update { it.clearDrillInput() }
+        updateInput { it.clearDrillInput() }
     }
 
     fun applyDrillInput() = applyInput { it.applyDrillInput() }
 
     fun removeDrillEntry(index: Int) {
-        _uiState.update { it.removeDrill(index) }
+        updateInput { it.removeDrill(index) }
     }
 
     fun updateMistakeWordInput(value: String) {
-        _uiState.value = _uiState.value.copy(mistakeWordInput = value)
+        updateInput { it.copy(mistakeWordInput = value) }
     }
 
     fun updateMistakeCorrectInput(accent: AccentType) {
-        _uiState.value = _uiState.value.copy(mistakeCorrectInput = accent)
+        updateInput { it.copy(mistakeCorrectInput = accent) }
     }
 
     fun updateMistakeWrongInput(accent: AccentType) {
-        _uiState.value = _uiState.value.copy(mistakeWrongInput = accent)
+        updateInput { it.copy(mistakeWrongInput = accent) }
     }
 
     fun updateMistakeMemoInput(value: String) {
-        _uiState.value = _uiState.value.copy(mistakeMemoInput = value)
+        updateInput { it.copy(mistakeMemoInput = value) }
     }
 
     fun startEditMistake(index: Int) = applyInput { it.startEditMistake(index) }
 
     fun clearMistakeInput() {
-        _uiState.update { it.clearMistakeInput() }
+        updateInput { it.clearMistakeInput() }
     }
 
     fun applyMistakeInput() = applyInput { it.applyMistakeInput() }
 
     fun removeMistakeEntry(index: Int) {
-        _uiState.update { it.removeMistake(index) }
+        updateInput { it.removeMistake(index) }
     }
 
     /** 入力の操作を状態に反映する。できないときは理由を知らせ、入力は残す */
     private fun applyInput(operation: (RecordUiState) -> InputResult) {
         when (val result = operation(_uiState.value)) {
-            is InputResult.Applied -> _uiState.value = result.state
+            is InputResult.Applied -> updateInput { result.state }
             is InputResult.Rejected -> notifyError(result.message)
         }
+    }
+
+    /** 保存は押した時点の内容で行うので、保存中と保存後の入力は受け付けない（黙って失われないように） */
+    private fun updateInput(operation: (RecordUiState) -> RecordUiState) {
+        _uiState.update { if (it.isSaving || it.isSaved) it else operation(it) }
     }
 
     private fun notifyError(message: String) {

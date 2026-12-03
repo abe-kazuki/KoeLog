@@ -15,9 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.abekazuki.koelog.ui.components.ConfirmDialog
 import kotlinx.coroutines.launch
@@ -38,7 +35,6 @@ fun SessionEditScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
-    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
@@ -59,27 +55,22 @@ fun SessionEditScreen(
     }
 
     fun requestBack() {
-        when {
-            // 再描画を待たず、今の状態で判定する（保存を押した直後に戻られても閉じないため）
-            viewModel.uiState.value.isSaving -> Unit
-            viewModel.hasUnsavedChanges() -> showDiscardDialog = true
-            else -> onBack()
-        }
+        if (viewModel.requestClose()) onBack()
     }
 
     BackHandler { requestBack() }
 
-    if (showDiscardDialog) {
+    if (state.isConfirmingDiscard) {
         ConfirmDialog(
             title = "変更を破棄しますか？",
             text = "保存していない変更は失われます。",
             confirmLabel = "破棄",
             dismissLabel = "編集を続ける",
             onConfirm = {
-                showDiscardDialog = false
+                viewModel.cancelDiscard()
                 onBack()
             },
-            onDismiss = { showDiscardDialog = false }
+            onDismiss = viewModel::cancelDiscard
         )
     }
 

@@ -242,6 +242,89 @@ class RecordViewModelTest {
         assertFalse(viewModel.uiState.value.isSaving)
     }
 
+    @Test
+    fun `保存中と保存後の入力は受け付けない`() = runVmTest {
+        val viewModel = editing()
+        viewModel.updateWarmupMemo("直した")
+        repository.gate = CompletableDeferred()
+        viewModel.save()
+        runCurrent()
+        val saving = viewModel.uiState.value
+
+        fun touchEverything() {
+            viewModel.updateDate(LocalDate.of(2030, 1, 1))
+            viewModel.updateWarmupMemo("保存中の入力")
+            viewModel.updateReadingMemo("保存中の入力")
+            viewModel.updateDrillNameInput("保存中の入力")
+            viewModel.updateDrillBpmInput("1")
+            viewModel.updateDrillVowel(1)
+            viewModel.updateDrillConsonant(1)
+            viewModel.updateDrillResonance(1)
+            viewModel.toggleDrillWeakSound(KanaRow.entries.first())
+            viewModel.updateDrillMemoInput("保存中の入力")
+            viewModel.updateMistakeWordInput("保存中の入力")
+            viewModel.updateMistakeCorrectInput(AccentType.HEIBAN)
+            viewModel.updateMistakeWrongInput(AccentType.HEIBAN)
+            viewModel.updateMistakeMemoInput("保存中の入力")
+            viewModel.startEditDrill(0)
+            viewModel.startEditMistake(0)
+            viewModel.removeDrillEntry(0)
+            viewModel.removeMistakeEntry(0)
+        }
+        touchEverything()
+        assertEquals(saving, viewModel.uiState.value)
+
+        repository.gate?.complete(Unit)
+        runCurrent()
+        touchEverything()
+        assertEquals(saving.copy(isSaving = false, isSaved = true), viewModel.uiState.value)
+        assertEquals(listOf("直した"), repository.updated.map { it.warmupMemo })
+    }
+
+    // --- 戻る ---
+
+    @Test
+    fun `変更がなければ、すぐ閉じてよい`() = runVmTest {
+        val viewModel = editing()
+
+        assertTrue(viewModel.requestClose())
+        assertFalse(viewModel.uiState.value.isConfirmingDiscard)
+    }
+
+    @Test
+    fun `変更があれば、閉じずに破棄の確認を出し、取り消せば入力が残る`() = runVmTest {
+        val viewModel = editing()
+        viewModel.updateWarmupMemo("直した")
+
+        assertFalse(viewModel.requestClose())
+        assertTrue(viewModel.uiState.value.isConfirmingDiscard)
+
+        viewModel.cancelDiscard()
+        assertEquals(RecordUiState.from(saved).copy(warmupMemo = "直した"), viewModel.uiState.value)
+    }
+
+    @Test
+    fun `保存中は閉じられず、保存が終われば確認なしで閉じてよい`() = runVmTest {
+        val viewModel = editing()
+        viewModel.updateWarmupMemo("直した")
+        repository.gate = CompletableDeferred()
+        viewModel.save()
+
+        assertFalse(viewModel.requestClose())
+        assertFalse(viewModel.uiState.value.isConfirmingDiscard)
+
+        repository.gate?.complete(Unit)
+        runCurrent()
+        assertTrue(viewModel.requestClose())
+    }
+
+    @Test
+    fun `読み込む前は、すぐ閉じてよい`() = runVmTest {
+        repository.stored.value = saved
+
+        assertTrue(RecordViewModel(repository, editSessionId = 100).requestClose())
+    }
+
     // --- 失敗 ---
 
     @Test

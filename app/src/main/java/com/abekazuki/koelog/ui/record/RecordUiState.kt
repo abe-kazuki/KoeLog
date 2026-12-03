@@ -74,7 +74,9 @@ data class RecordUiState(
     val loadState: RecordLoadState = RecordLoadState.READY,
     val isSaving: Boolean = false,
     /** 編集の保存が終わったか。新規は保存すると空の状態に戻るので使わない */
-    val isSaved: Boolean = false
+    val isSaved: Boolean = false,
+    /** 変更を破棄してよいか確認しているか（編集のみ） */
+    val isConfirmingDiscard: Boolean = false
 ) {
     // --- 判定 ---
 

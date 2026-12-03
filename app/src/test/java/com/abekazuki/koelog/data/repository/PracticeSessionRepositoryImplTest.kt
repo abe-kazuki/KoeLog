@@ -278,6 +278,20 @@ class PracticeSessionRepositoryImplTest {
     }
 
     @Test
+    fun `間違いも、1件を直しても並び順は変わらず、追加した件は末尾に付く`() = runBlocking {
+        val saved = addAndLoad(session.copy(mistakes = listOf("箸", "雨").map { session.mistakes[0].copy(word = it) }))
+
+        repository.updateSession(
+            saved.copy(
+                mistakes = listOf(saved.mistakes[0].copy(memo = "直した"), saved.mistakes[1]) +
+                    session.mistakes[0].copy(word = "花")
+            )
+        )
+
+        assertEquals(listOf("箸", "雨", "花"), reload(saved).mistakes.map { it.word })
+    }
+
+    @Test
     fun `最後の手順で失敗したら、本体も子も何も変わらない`() = runBlocking {
         val saved = addAndLoad(session)
         val before = allRows()
@@ -291,6 +305,33 @@ class PracticeSessionRepositoryImplTest {
 
         assertTrue("例外が呼び出し側に伝わること: $error", error is SQLiteException)
         assertEquals(before, allRows())
+    }
+
+    @Test
+    fun `更新や削除の件数が想定と違えば、本体も子も何も変わらない`() = runBlocking {
+        val saved = addAndLoad(session)
+        val before = allRows()
+
+        // RAISE(IGNORE) は、エラーにせずにその行の更新や削除だけをしない
+        listOf(
+            "UPDATE ON practice_sessions",
+            "UPDATE ON drill_records",
+            "DELETE ON drill_records",
+            "UPDATE ON mistakes",
+            "DELETE ON mistakes"
+        ).forEach { target ->
+            execSql("CREATE TRIGGER skip_row BEFORE $target BEGIN SELECT RAISE(IGNORE); END")
+            val edited = editEverything(saved)
+            val error = runCatching {
+                repository.updateSession(
+                    if (target == "DELETE ON mistakes") edited.copy(mistakes = emptyList()) else edited
+                )
+            }.exceptionOrNull()
+            execSql("DROP TRIGGER skip_row")
+
+            assertTrue("$target: $error", error is IllegalStateException)
+            assertEquals(target, before, allRows())
+        }
     }
 
     @Test
