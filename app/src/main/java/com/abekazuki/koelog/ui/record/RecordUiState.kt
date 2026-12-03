@@ -38,6 +38,9 @@ data class MistakeDraft(
     }
 }
 
+/** 編集する記録の読み込みの状態。新規は最初から [READY] */
+enum class RecordLoadState { LOADING, READY, NOT_FOUND }
+
 /** 入力の操作の結果。できないときは状態を変えず、理由を返す */
 sealed class InputResult {
     data class Applied(val state: RecordUiState) : InputResult()
@@ -67,7 +70,11 @@ data class RecordUiState(
     val mistakeWrongInput: AccentType? = null,
     val mistakeMemoInput: String = "",
     val mistakeEntries: List<MistakeDraft> = emptyList(),
-    val editingMistakeIndex: Int? = null
+    val editingMistakeIndex: Int? = null,
+    val loadState: RecordLoadState = RecordLoadState.READY,
+    val isSaving: Boolean = false,
+    /** 編集の保存が終わったか。新規は保存すると空の状態に戻るので使わない */
+    val isSaved: Boolean = false
 ) {
     // --- 判定 ---
 
