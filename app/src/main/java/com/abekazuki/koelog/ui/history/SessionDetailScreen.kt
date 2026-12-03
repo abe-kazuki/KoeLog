@@ -27,6 +27,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -46,6 +49,20 @@ fun SessionDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val session by viewModel.session.collectAsState()
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+
+    val deleting = session
+    if (showDeleteDialog && deleting != null) {
+        DeleteSessionDialog(
+            session = deleting,
+            onConfirm = {
+                showDeleteDialog = false
+                viewModel.delete(deleting)
+                onBack()
+            },
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
 
     Scaffold(
         modifier = modifier,
@@ -58,11 +75,8 @@ fun SessionDetailScreen(
                     }
                 },
                 actions = {
-                    session?.let { current ->
-                        IconButton(onClick = {
-                            viewModel.delete(current)
-                            onBack()
-                        }) {
+                    if (session != null) {
+                        IconButton(onClick = { showDeleteDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "削除")
                         }
                     }

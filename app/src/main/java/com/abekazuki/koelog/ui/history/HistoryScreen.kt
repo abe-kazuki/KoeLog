@@ -23,9 +23,11 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,6 +43,19 @@ fun HistoryScreen(
     val sessions by viewModel.sessions.collectAsState()
     val query by viewModel.query.collectAsState()
     val period by viewModel.period.collectAsState()
+    // 記録そのものではなく ID で持ち、確認に出す内容は最新の一覧から引く
+    var deletingSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
+
+    sessions.find { it.id == deletingSessionId }?.let { session ->
+        DeleteSessionDialog(
+            session = session,
+            onConfirm = {
+                deletingSessionId = null
+                viewModel.delete(session)
+            },
+            onDismiss = { deletingSessionId = null }
+        )
+    }
 
     Column(modifier = modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -101,13 +116,17 @@ fun HistoryScreen(
                     items = sessions,
                     key = { it.id }
                 ) { session ->
-                    val dismissState = rememberSwipeToDismissBoxState()
-
-                    LaunchedEffect(dismissState.currentValue) {
-                        if (dismissState.currentValue == SwipeToDismissBoxValue.EndToStart) {
-                            viewModel.delete(session)
+                    val dismissState = rememberSwipeToDismissBoxState(
+                        confirmValueChange = { value ->
+                            // スワイプでは消さずに確認を出し、false を返してカードを元の位置に戻す
+                            if (value == SwipeToDismissBoxValue.EndToStart) {
+                                deletingSessionId = session.id
+                                false
+                            } else {
+                                true
+                            }
                         }
-                    }
+                    )
 
                     SwipeToDismissBox(
                         state = dismissState,
