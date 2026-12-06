@@ -28,6 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.abekazuki.koelog.data.export.CsvFileExporter
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import com.abekazuki.koelog.ui.analytics.AnalyticsScreen
 import com.abekazuki.koelog.ui.analytics.AnalyticsViewModel
@@ -49,17 +50,19 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val repository = (application as KoeLogApplication).practiceSessionRepository
+        val app = application as KoeLogApplication
+        val repository = app.practiceSessionRepository
+        val csvFileExporter = app.csvFileExporter
         setContent {
             KoeLogTheme {
-                KoeLogApp(repository = repository)
+                KoeLogApp(repository = repository, csvFileExporter = csvFileExporter)
             }
         }
     }
 }
 
 @Composable
-fun KoeLogApp(repository: PracticeSessionRepository) {
+fun KoeLogApp(repository: PracticeSessionRepository, csvFileExporter: CsvFileExporter) {
     val navController = rememberNavController()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -129,9 +132,9 @@ fun KoeLogApp(repository: PracticeSessionRepository) {
             }
             composable(KoeLogDestination.ANALYTICS.route) {
                 val vm: AnalyticsViewModel = viewModel(
-                    factory = viewModelFactory { AnalyticsViewModel(repository) }
+                    factory = viewModelFactory { AnalyticsViewModel(repository, csvFileExporter) }
                 )
-                AnalyticsScreen(viewModel = vm)
+                AnalyticsScreen(viewModel = vm, snackbarHostState = snackbarHostState)
             }
             composable(
                 route = SESSION_DETAIL_ROUTE,

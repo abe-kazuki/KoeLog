@@ -1,5 +1,8 @@
 package com.abekazuki.koelog.ui.analytics
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,23 +12,58 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
+/**
+ * @param snackbarHostState 書き出しの結果を知らせるために受け取る。U1 ではまだ使わない（U3 で使う）
+ */
 @Composable
 fun AnalyticsScreen(
     viewModel: AnalyticsViewModel,
+    @Suppress("UNUSED_PARAMETER") snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
+    val exportState by viewModel.exportState.collectAsState()
+    val context = LocalContext.current
+
+    // 結果は状態で届くので、処理したらすぐ消す。画面が作り直されても共有シートを開き直さないため
+    LaunchedEffect(exportState.result) {
+        when (val result = exportState.result) {
+            is ExportResult.Ready -> {
+                try {
+                    context.startActivity(buildShareIntent(Uri.parse(result.uri)))
+                } catch (e: ActivityNotFoundException) {
+                    // 受け取れるアプリが無い。U1 では結果を消すだけにし、知らせ方は U3 で決める
+                    Log.w(TAG, "共有シートを開けませんでした", e)
+                }
+                viewModel.onExportResultHandled()
+            }
+            // 0 件と失敗の知らせは U3 で足す。それまでは結果を消すだけにする
+            ExportResult.NoRecords, ExportResult.Failed -> viewModel.onExportResultHandled()
+            null -> Unit
+        }
+    }
+
     val accentCounts by viewModel.accentCounts.collectAsState()
     val topWords by viewModel.topWords.collectAsState()
     val bpmHistory by viewModel.bpmHistory.collectAsState()
@@ -59,6 +97,13 @@ fun AnalyticsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {
+            ExportCsvButton(
+                isExporting = exportState.isExporting,
+                onClick = viewModel::exportCsv,
+                modifier = Modifier.align(Alignment.End)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
             if (practiceStats.totalDays > 0) {
                 Text(
                     text = "練習の継続",
@@ -238,6 +283,31 @@ fun AnalyticsScreen(
                 }
             }
         }
+    }
+}
+
+private const val TAG = "AnalyticsScreen"
+
+/** 全記録を CSV で書き出すボタン。書き出し中は二重に押せないよう無効にする */
+@Composable
+private fun ExportCsvButton(
+    isExporting: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = !isExporting,
+        modifier = modifier
+    ) {
+        // 文言がそのまま読み上げられるので、アイコンは飾りとして説明を付けない
+        Icon(
+            imageVector = Icons.Default.Share,
+            contentDescription = null,
+            modifier = Modifier.size(ButtonDefaults.IconSize)
+        )
+        Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
+        Text("CSV で書き出す")
     }
 }
 
