@@ -1,6 +1,5 @@
 package com.abekazuki.koelog.ui.analytics
 
-import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -29,39 +29,56 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /**
- * @param snackbarHostState 書き出しの結果を知らせるために受け取る。U1 ではまだ使わない（U3 で使う）
+ * @param snackbarHostState 書き出しの結果（記録なし・失敗）を知らせるために受け取る
  */
 @Composable
 fun AnalyticsScreen(
     viewModel: AnalyticsViewModel,
-    @Suppress("UNUSED_PARAMETER") snackbarHostState: SnackbarHostState,
+    snackbarHostState: SnackbarHostState,
     modifier: Modifier = Modifier
 ) {
     val exportState by viewModel.exportState.collectAsState()
     val context = LocalContext.current
+    // Snackbar は表示が終わるまで戻らないので、結果の処理とは別のコルーチンで出す
+    val snackbarScope = rememberCoroutineScope()
 
-    // 結果は状態で届くので、処理したらすぐ消す。画面が作り直されても共有シートを開き直さないため
+    /** 前の知らせが残っていると新しい結果が後回しになるので、消してから出す */
+    fun showExportMessage(message: String) {
+        snackbarHostState.currentSnackbarData?.dismiss()
+        snackbarScope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    // 結果は状態で届くので、処理したらすぐ消す。画面が作り直されても共有シートや Snackbar を出し直さないため
     LaunchedEffect(exportState.result) {
         when (val result = exportState.result) {
             is ExportResult.Ready -> {
                 try {
                     context.startActivity(buildShareIntent(Uri.parse(result.uri)))
-                } catch (e: ActivityNotFoundException) {
-                    // 受け取れるアプリが無い。U1 では結果を消すだけにし、知らせ方は U3 で決める
+                } catch (e: Exception) {
+                    // 受け取れるアプリが無い（ActivityNotFoundException）などで開けなかった。書き出しは失敗として知らせる
                     Log.w(TAG, "共有シートを開けませんでした", e)
+                    showExportMessage(FAILED_MESSAGE)
                 } finally {
-                    // ほかの例外でも結果を残さない。残ると画面が作り直されるたびに共有シートが開き直る
+                    // どの場合でも結果を残さない。残ると画面が作り直されるたびに共有シートが開き直る
                     viewModel.onExportResultHandled()
                 }
             }
-            // 0 件と失敗の知らせは U3 で足す。それまでは結果を消すだけにする
-            ExportResult.NoRecords, ExportResult.Failed -> viewModel.onExportResultHandled()
+            ExportResult.NoRecords -> {
+                showExportMessage("書き出す記録がありません")
+                viewModel.onExportResultHandled()
+            }
+            ExportResult.Failed -> {
+                showExportMessage(FAILED_MESSAGE)
+                viewModel.onExportResultHandled()
+            }
             null -> Unit
         }
     }
@@ -86,11 +103,19 @@ fun AnalyticsScreen(
             modifier = modifier.fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "データが溜まると分析結果が表示されます",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "データが溜まると分析結果が表示されます",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                // 分析に出る項目が無くても記録はありうるので、ここでも書き出せるようにする
+                ExportCsvButton(
+                    isExporting = exportState.isExporting,
+                    onClick = viewModel::exportCsv
+                )
+            }
         }
     } else {
         Column(
@@ -289,8 +314,12 @@ fun AnalyticsScreen(
 }
 
 private const val TAG = "AnalyticsScreen"
+private const val FAILED_MESSAGE = "書き出しに失敗しました。もう一度お試しください"
 
-/** 全記録を CSV で書き出すボタン。書き出し中は二重に押せないよう無効にする */
+/**
+ * 全記録を CSV で書き出すボタン。書き出し中は二重に押せないよう無効にし、
+ * 回転表示と文言で処理中であることを伝える
+ */
 @Composable
 private fun ExportCsvButton(
     isExporting: Boolean,
@@ -302,14 +331,21 @@ private fun ExportCsvButton(
         enabled = !isExporting,
         modifier = modifier
     ) {
-        // 文言がそのまま読み上げられるので、アイコンは飾りとして説明を付けない
-        Icon(
-            imageVector = Icons.Default.Share,
-            contentDescription = null,
-            modifier = Modifier.size(ButtonDefaults.IconSize)
-        )
+        // 文言がそのまま読み上げられるので、アイコンと回転表示は飾りとして説明を付けない
+        if (isExporting) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(18.dp),
+                strokeWidth = 2.dp
+            )
+        } else {
+            Icon(
+                imageVector = Icons.Default.Share,
+                contentDescription = null,
+                modifier = Modifier.size(ButtonDefaults.IconSize)
+            )
+        }
         Spacer(modifier = Modifier.width(ButtonDefaults.IconSpacing))
-        Text("CSV で書き出す")
+        Text(if (isExporting) "書き出し中…" else "CSV で書き出す")
     }
 }
 

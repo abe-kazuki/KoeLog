@@ -1,5 +1,6 @@
 package com.abekazuki.koelog.ui.analytics
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.data.export.CsvFileExporter
@@ -95,6 +96,8 @@ class AnalyticsViewModel(
                 // 画面を離れて破棄されたときは失敗ではないので、そのまま伝える
                 throw e
             } catch (e: Exception) {
+                // 画面には原因を出さないので、調べられるよう例外だけをログに残す（CSV の中身は出さない）
+                Log.w(TAG, "CSVの書き出しに失敗しました", e)
                 ExportResult.Failed
             }
             _exportState.value = ExportState(isExporting = false, result = result)
@@ -104,5 +107,9 @@ class AnalyticsViewModel(
     /** 画面が結果を処理したあとに呼ぶ。作り直された画面で同じ結果を二度処理しないため */
     fun onExportResultHandled() {
         _exportState.update { it.copy(result = null) }
+    }
+
+    private companion object {
+        const val TAG = "AnalyticsViewModel"
     }
 }

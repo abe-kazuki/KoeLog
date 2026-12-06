@@ -175,19 +175,94 @@ class AnalyticsViewModelTest {
         assertEquals(ExportResult.Ready(exporter.uri), viewModel.exportState.value.result)
     }
 
-    /** 書き出しに要る全記録の読み出しだけを返し、その回数を数える偽の Repository */
+    @Test
+    fun `記録0件でNoRecordsになったあとも、次に押すと新しい書き出しが始まる`() = runVmTest {
+        repository.sessions = emptyList()
+        val viewModel = newViewModel()
+        viewModel.exportCsv()
+        advanceAll()
+        assertEquals(ExportResult.NoRecords, viewModel.exportState.value.result)
+
+        repository.sessions = sessions
+        viewModel.exportCsv()
+        runCurrent()
+        assertEquals(ExportState(isExporting = true, result = null), viewModel.exportState.value)
+        advanceAll()
+
+        assertEquals(2, repository.readCount)
+        assertEquals(ExportState(isExporting = false, result = ExportResult.Ready(exporter.uri)), viewModel.exportState.value)
+    }
+
+    @Test
+    fun `Failedのあとにやり直せて、成功すればReadyになる`() = runVmTest {
+        repository.sessions = sessions
+        exporter.failure = IOException("試験のための失敗")
+        val viewModel = newViewModel()
+        viewModel.exportCsv()
+        advanceAll()
+        assertEquals(ExportResult.Failed, viewModel.exportState.value.result)
+
+        exporter.failure = null
+        viewModel.exportCsv()
+        advanceAll()
+
+        assertEquals(2, exporter.calls.size)
+        assertEquals(ExportState(isExporting = false, result = ExportResult.Ready(exporter.uri)), viewModel.exportState.value)
+    }
+
+    @Test
+    fun `結果を処理する前でも次の書き出しが始まり、前の結果は消える`() = runVmTest {
+        repository.sessions = sessions
+        val viewModel = newViewModel()
+        viewModel.exportCsv()
+        advanceAll()
+        assertEquals(ExportResult.Ready(exporter.uri), viewModel.exportState.value.result)
+
+        // onExportResultHandled を呼ばずに、もう一度押す
+        viewModel.exportCsv()
+        runCurrent()
+        assertEquals(ExportState(isExporting = true, result = null), viewModel.exportState.value)
+        advanceAll()
+
+        assertEquals(2, exporter.calls.size)
+        assertEquals(ExportResult.Ready(exporter.uri), viewModel.exportState.value.result)
+    }
+
+    @Test
+    fun `書き出しに失敗しても、Repositoryの書き込み系の関数は呼ばれない`() = runVmTest {
+        repository.sessions = sessions
+        exporter.failure = IOException("試験のための失敗")
+        val viewModel = newViewModel()
+
+        viewModel.exportCsv()
+        advanceAll()
+
+        assertEquals(ExportResult.Failed, viewModel.exportState.value.result)
+        assertEquals(1, repository.readCount)
+        assertEquals(0, repository.writeCount)
+    }
+
+    /** 書き出しに要る全記録の読み出しだけを返し、読み出しと書き込みの回数を数える偽の Repository */
     private class FakeRepository : PracticeSessionRepository {
         var sessions: List<PracticeSession> = emptyList()
         var readCount = 0
+
+        /** 書き込み系の呼び出し回数。例外は ViewModel の中で Failed に変わり見えなくなるので、回数で確かめる */
+        var writeCount = 0
 
         override fun getAllSessions(): Flow<List<PracticeSession>> = flow {
             readCount++
             emit(sessions)
         }
 
-        override suspend fun addSession(session: PracticeSession) = error("書き出しでは記録を変えない")
-        override suspend fun updateSession(session: PracticeSession) = error("書き出しでは記録を変えない")
-        override suspend fun deleteSession(session: PracticeSession) = error("書き出しでは記録を変えない")
+        override suspend fun addSession(session: PracticeSession) = recordWrite()
+        override suspend fun updateSession(session: PracticeSession) = recordWrite()
+        override suspend fun deleteSession(session: PracticeSession) = recordWrite()
+
+        private fun recordWrite(): Nothing {
+            writeCount++
+            error("書き出しでは記録を変えない")
+        }
         override fun searchSessions(keyword: String): Flow<List<PracticeSession>> = emptyFlow()
         override fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>> = emptyFlow()
         override fun searchSessionsBetween(
