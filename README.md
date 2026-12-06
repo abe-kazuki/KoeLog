@@ -16,7 +16,7 @@ MVVM + Repository パターン。DIは手動（Application クラスで生成）
 ```
 app/src/main/java/com/abekazuki/koelog/
 │
-├── KoeLogApplication.kt          # Application（DB・Repositoryの生成）
+├── KoeLogApplication.kt          # Application（DB・Repository・CSV書き出しの生成）
 ├── MainActivity.kt                # Single Activity + NavHost + BottomNavigation
 │
 ├── data/                           # データ層
@@ -31,7 +31,11 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── PracticeStats.kt       # 練習の継続指標（連続日数・最長記録・今週/今月の練習日数）の計算
 │   │   ├── SessionSummary.kt      # 履歴詳細向けの1セッション分のまとめ（種目数・アクセント間違い数）の計算
 │   │   ├── SessionChanges.kt      # 記録の編集前と編集後の差分（追加・更新・削除する子）の計算
+│   │   ├── PracticeLogCsv.kt      # 練習記録を14列・1件1行の明細CSVの文字列にする純粋関数とファイル名
 │   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
+│   ├── export/
+│   │   ├── CsvFileExporter.kt     # CSVをファイルに書き、共有用のURIを文字列で返す（interface）
+│   │   └── AndroidCsvFileExporter.kt # キャッシュの exports/ に書き、前のCSVを消して、FileProvider の content:// URI を返す
 │   ├── local/
 │   │   ├── KoeLogDatabase.kt      # Room Database
 │   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records）
@@ -74,9 +78,13 @@ app/src/main/java/com/abekazuki/koelog/
     │   ├── SessionDetailScreen.kt  # セッション詳細（種目数・アクセント間違い数のまとめ、全文表示・編集・削除）
     │   └── SessionDetailViewModel.kt
     └── analytics/                  # 分析画面
-        ├── AnalyticsScreen.kt      # 練習の継続・アクセント型別ミス数・よく間違える単語・BPM推移（種目別の自己ベスト付き）・滑舌の評価推移・崩れやすい音
-        ├── AnalyticsViewModel.kt
+        ├── AnalyticsScreen.kt      # 練習の継続・アクセント型別ミス数・よく間違える単語・BPM推移（種目別の自己ベスト付き）・滑舌の評価推移・崩れやすい音、CSVで書き出すボタン（書き出し中・記録なし・失敗の表示）
+        ├── AnalyticsViewModel.kt   # 分析の集計に加え、CSVの書き出し（exportState）
+        ├── ExportState.kt          # CSV書き出しの状態と結果（Ready / NoRecords / Failed）
+        ├── ShareIntent.kt          # 書き出したCSVを共有シートで送るIntent
         └── RatingLineChart.kt      # 評価推移の折れ線グラフ（Canvas描画）
+
+app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャッシュの exports/ だけ
 ```
 
 ### データの流れ
@@ -89,6 +97,7 @@ app/src/main/java/com/abekazuki/koelog/
 - **DAO**: `Flow` を返すことでデータ変更時にUIが自動更新
 - **Repository**: `Entity ↔ Domain Model` の変換を担当。UI層はRoomを意識しない。セッション保存は`database.withTransaction`で1トランザクションにまとめる
 - **ViewModel**: `StateFlow` で状態を公開。`SharedFlow` でワンショットイベント（Snackbar等）を通知
+- **CSV書き出し**: `AnalyticsViewModel` → `CsvFileExporter`（`data/export`）。Exporter はファイルを書いて共有用の URI を返すだけで、DB には触れない。記録は Repository の `getAllSessions()` から読む
 
 ### 設計判断
 
@@ -121,6 +130,8 @@ app/src/main/java/com/abekazuki/koelog/
 | 履歴詳細のまとめ（種目数・アクセント間違い数）は開いているセッションだけを数え、種目数は種目記録の件数 | 画面の下に並ぶカードの数と一致させるため。同じ日付の別セッションは合算せず、同じ種目を2回記録したら2と数える（練習量を表したいので種目名の重複は除かない）。セッションは記録を全件持っているので、DAOは変えずに`SessionSummary.from()`（純粋関数）で数える |
 | DBに触る処理は、Robolectricで本物のRoom（メモリ上のDB）を使ってユニットテストする | UPDATE文・トランザクションの取り消し・外部キーは、偽のDAOでは確かめられないため。エミュレータが要らず、PR作成前のHookでも毎回動く |
 | DatePickerの日付はUTC 0時のミリ秒で受け渡す | Material3のDatePickerの仕様。システムタイムゾーンで変換すると日本では初期選択が1日ずれる |
+| CSVはアプリのキャッシュの`exports/`に書き、`FileProvider`の`content://` URIで共有シートに渡す。公開するのは`exports/`だけ | ストレージの権限を求めずに済み、送り先には一時的な読み取りだけを許せる。`file_paths.xml`に`exports/`以外を書かないので、DBなど他のファイルはURIにできない。ファイル名は許可リスト（`[A-Za-z0-9_-]+\.csv`）と正規化パスで確かめる。CSVの組み立ては`PracticeLogCsv`（純粋関数）で行い、ライブラリは使わない。書き出すのは保存されているすべての記録で、履歴画面の検索・期間の絞り込みは反映しない（振り返りやレッスンでの共有には全件が分かりやすく、期間を選ぶ仕組みを新しく作らずに済むため）。中身は14列・種目記録と間違いを1件1行にした明細形式で、表計算ソフトでそのまま絞り込める。種目記録も間違いも無いセッションはメモを失わないよう「メモのみ」の1行にする。カンマ・ダブルクォート・改行を含むセルだけをRFC 4180で囲み（CRLF・先頭にBOM）、数式に見える値（`=`で始まるメモなど）は値を変えないよう加工しない。書き出すたびに、書けたあとで`exports/`の前のCSVを消す（最新の1つだけ残す）。キャッシュに記録の写しが溜まり続けないため。消すのは`exports/`直下の別名の`.csv`の普通のファイルだけで、書き込みに失敗したときは何も消さない |
+| CSV書き出しの結果は、イベントではなく状態（`exportState.result`）で持ち、画面が処理したら`onExportResultHandled()`で消す | 共有シートを開く前に画面が作り直されても結果を取りこぼさず、処理後に消すので開き直さない。書き出し中の二重開始は`compareAndSet`で防ぎ、読み出し・組み立て・書き込みはメインスレッドの外（`ioDispatcher`）で行う |
 
 ## 画面構成
 
@@ -130,4 +141,4 @@ app/src/main/java/com/abekazuki/koelog/
 | 履歴 | セッション一覧（気づき・課題のキーワード検索、期間フィルタ（すべて/今週/今月）と件数表示、スワイプ削除（確認あり））。検索と期間は組み合わせられる。カードタップで詳細画面へ |
 | 履歴詳細 | 上部にそのセッションの種目数・アクセント間違い数を表示。続けて全文メモ・種目記録・アクセント間違いを表示。編集と削除（確認あり）ができる |
 | 記録の編集 | 履歴詳細の編集アイコンから開く。日付・メモ・種目記録・アクセント間違いを、記録画面と同じ入力欄（日付は年も出す）で直す。変更があるまま戻ろうとすると破棄の確認を出す |
-| 分析 | 練習の継続（連続日数・最長記録・今週/今月の練習日数）、アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移（直近6回と自己ベスト）、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング |
+| 分析 | 練習の継続（連続日数・最長記録・今週/今月の練習日数）、アクセント型別ミス数、よく間違える単語ランキング、種目別のBPM推移（直近6回と自己ベスト）、母音/子音/響きの評価推移（折れ線）、崩れやすい音ランキング。上部の「CSV で書き出す」で全記録をCSVファイルにし、共有シートで送れる。書き出し中はボタンが回転表示と「書き出し中…」になり押せない。記録0件と失敗（共有シートを開けないときを含む）はSnackbarで知らせる。データが無いときも案内の下にボタンを出す |
