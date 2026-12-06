@@ -1,0 +1,15 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-export-states",
+  "upstream_ids": ["NFR2.6", "NFR2.7", "NFR2.8", "NFR3.7", "NFR5.5", "NFR5.6", "NFR5.7", "NFR3.8"],
+  "coverage": [
+    { "id": "NFR2.6", "status": "OK", "target": "performance-design.md: export() の Dispatchers.IO の中、書いたあとに deleteOtherCsvFiles" },
+    { "id": "NFR2.7", "status": "OK", "target": "performance-design.md: ボタンの中の CircularProgressIndicator だけ" },
+    { "id": "NFR2.8", "status": "OK", "target": "performance-design.md: Snackbar を別コルーチンで出し始め、すぐ onExportResultHandled" },
+    { "id": "NFR3.7", "status": "OK", "target": "security-design.md: DB は読むだけ、書き込みの呼び出し 0 回をテスト" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design.md: isFile・.csv・別名・親が exports/ のものだけ消す" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md: 書けたあとに別名の .csv をすべて消す" },
+    { "id": "NFR5.7", "status": "OK", "target": "security-design.md: 書き込み失敗で掃除に進まない、消す失敗はログのみ" },
+    { "id": "NFR3.8", "status": "OK", "target": "security-design.md: ログは 3 か所、例外とファイル名だけ" }
+  ]
+}

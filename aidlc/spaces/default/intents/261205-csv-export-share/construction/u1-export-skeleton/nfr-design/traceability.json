@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-export-skeleton",
+  "upstream_ids": ["NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4", "NFR1.1", "NFR3.1"],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "performance-design.md: 読み出しを withContext(ioDispatcher) の中で行う" },
+    { "id": "NFR2.2", "status": "OK", "target": "performance-design.md: 組み立てと書き込みも ioDispatcher、Exporter の内側でも Dispatchers.IO" },
+    { "id": "NFR2.3", "status": "OK", "target": "performance-design.md: メインでは状態更新と Intent の組み立てだけ" },
+    { "id": "NFR2.4", "status": "OK", "target": "performance-design.md: exportCsv() 先頭の isExporting 判定" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: FileProvider を exported=false、grantUriPermissions=true で宣言" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: file_paths.xml は cache-path exports/ だけ" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md: 読み取りの一時許可と ClipData、書き込み許可なし" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md: 日付から作るファイル名、/ と .. を拒否" },
+    { "id": "NFR1.1", "status": "OK", "target": "security-design.md: 権限を足さず cacheDir に置く" },
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md: getAllSessions() だけを呼ぶ" }
+  ]
+}

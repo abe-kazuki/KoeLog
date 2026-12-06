@@ -1,0 +1,14 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["US1.1","US1.2","US2.1","US2.2","US2.3","US2.4","US3.1","US3.2"],
+  "coverage": [
+    { "id": "US1.1", "status": "OK", "target": "AnalyticsScreen, AnalyticsViewModel, CsvFileExporter, AppComposition" },
+    { "id": "US1.2", "status": "OK", "target": "AnalyticsViewModel, ExportState" },
+    { "id": "US2.1", "status": "OK", "target": "PracticeLogCsv" },
+    { "id": "US2.2", "status": "OK", "target": "PracticeLogCsv" },
+    { "id": "US2.3", "status": "OK", "target": "PracticeLogCsv" },
+    { "id": "US2.4", "status": "OK", "target": "PracticeLogCsv" },
+    { "id": "US3.1", "status": "OK", "target": "AnalyticsViewModel, AnalyticsScreen" },
+    { "id": "US3.2", "status": "OK", "target": "AnalyticsViewModel, CsvFileExporter, AnalyticsScreen" }
+  ]
+}

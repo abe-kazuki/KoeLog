@@ -1,0 +1,26 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-export-skeleton",
+  "upstream_ids": ["AC1.1.1", "AC1.1.2", "AC1.1.3", "AC1.1.4", "AC1.1.5", "AC1.1.6", "AC1.2.1", "AC1.2.2", "AC1.2.3", "NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4", "NFR1.1", "NFR3.1"],
+  "coverage": [
+    { "id": "AC1.1.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsScreen.kt" },
+    { "id": "AC1.1.2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" },
+    { "id": "AC1.1.3", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/ShareIntent.kt" },
+    { "id": "AC1.1.4", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/model/PracticeLogCsv.kt" },
+    { "id": "AC1.1.5", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" },
+    { "id": "AC1.1.6", "status": "OK", "target": "app/src/main/res/xml/file_paths.xml" },
+    { "id": "AC1.2.1", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt" },
+    { "id": "AC1.2.2", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt" },
+    { "id": "AC1.2.3", "status": "N/A", "target": "u3-export-states" },
+    { "id": "NFR2.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" },
+    { "id": "NFR2.2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporter.kt" },
+    { "id": "NFR2.3", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsScreen.kt" },
+    { "id": "NFR2.4", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt" },
+    { "id": "NFR5.1", "status": "OK", "target": "app/src/main/AndroidManifest.xml" },
+    { "id": "NFR5.2", "status": "OK", "target": "app/src/main/res/xml/file_paths.xml" },
+    { "id": "NFR5.3", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/analytics/ShareIntentTest.kt" },
+    { "id": "NFR5.4", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporterTest.kt" },
+    { "id": "NFR1.1", "status": "OK", "target": "app/src/main/AndroidManifest.xml" },
+    { "id": "NFR3.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" }
+  ]
+}

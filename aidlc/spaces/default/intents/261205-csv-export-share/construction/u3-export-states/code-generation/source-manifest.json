@@ -1,0 +1,14 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-export-states",
+  "version": 1,
+  "writes": [
+    { "path": "README.md" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporter.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/export/CsvFileExporter.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsScreen.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporterTest.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt" }
+  ]
+}

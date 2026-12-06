@@ -1,0 +1,10 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-csv-format",
+  "version": 1,
+  "writes": [
+    { "path": "README.md" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/model/PracticeLogCsv.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/data/model/PracticeLogCsvTest.kt" }
+  ]
+}
