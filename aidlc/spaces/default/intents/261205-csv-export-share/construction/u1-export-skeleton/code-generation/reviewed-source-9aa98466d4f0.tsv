@@ -1,0 +1,17 @@
+manifest	d969a8b4613586a6e497e6767dd13c9526da8dbfa1ad663331a0a4df2f6b6c6b	-
+	README.md	100644	d94336f6d7c82b5a1bc8334348b5f43b2fe34fdfce2cf99dcb53d68e8e138d35
+	app/src/main/AndroidManifest.xml	100644	45b109ec6030f2f5c04c3073e575374d2b3059fcd2995726ffc5570958fa2388
+	app/src/main/java/com/abekazuki/koelog/KoeLogApplication.kt	100644	ca3beef1889351f8d5fd7843db0c6d8915ab294f06e7a0d8a8319289b007aae2
+	app/src/main/java/com/abekazuki/koelog/MainActivity.kt	100644	0ca7b7bb08840c7f111912755ac5166ba83bf0b9193e47c6da383edf604a234d
+	app/src/main/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporter.kt	100644	f7f335ae1a9118f74f6db8f90312d4d6dd80b364028142abc68d024004af032c
+	app/src/main/java/com/abekazuki/koelog/data/export/CsvFileExporter.kt	100644	3cb962309c559e1815cd12b4d9946e9170fd91526b7255cb7ea580f634a77a8c
+	app/src/main/java/com/abekazuki/koelog/data/model/PracticeLogCsv.kt	100644	17f3a53729184821c09e01c78c6cb3204ee39dc2d33ab147622e8eb2a2e5c7e5
+	app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsScreen.kt	100644	173b463621bacf295362aef89bee58fe523e54f9ec3639f827c03272da2b5d20
+	app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt	100644	a635336259306c6f775daacce2749414ab88add9c6b8db75ef77498f1c7fe0e5
+	app/src/main/java/com/abekazuki/koelog/ui/analytics/ExportState.kt	100644	6678bf9e8dcb26312ec231e90842509d2edbbe708d0e328829b65f9d7c9a9874
+	app/src/main/java/com/abekazuki/koelog/ui/analytics/ShareIntent.kt	100644	b6fc41580ffc5eafd2c09dcc2be069e6b2f7cf12313bb46ae778d82d2b59c72e
+	app/src/main/res/xml/file_paths.xml	100644	2a1bd607ab73ba069bf4c5adfc04273c046ce171f2d2f887092cfd27ca673b37
+	app/src/test/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporterTest.kt	100644	3691beb949c574c52fe44c1011dd9932a0abf899c8239f387c188250d7557a4f
+	app/src/test/java/com/abekazuki/koelog/data/model/PracticeLogCsvTest.kt	100644	cdeac3b5e7500fc6d09b749090a6a292bcaf67fd578f114e416a8107bb64413f
+	app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt	100644	88bcae9a1307d97b6c15a70ae4f153367b21d057e9999e1a2e14a1faf0fae325
+	app/src/test/java/com/abekazuki/koelog/ui/analytics/ShareIntentTest.kt	100644	0b60e1566194b670ecb7a215e15be73d9f5a31ec24e451c006d5c509750cf341

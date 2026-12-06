@@ -1,0 +1,12 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-export-states",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.6" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.6, NFR2.7, NFR2.8" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.7, NFR3.8" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.6, NFR4.7, NFR4.8" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.5, NFR5.6, NFR5.7" }
+  ]
+}

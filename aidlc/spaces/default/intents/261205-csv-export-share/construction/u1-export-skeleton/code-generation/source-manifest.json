@@ -1,0 +1,23 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-export-skeleton",
+  "version": 1,
+  "writes": [
+    { "path": "README.md" },
+    { "path": "app/src/main/AndroidManifest.xml" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/KoeLogApplication.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/MainActivity.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporter.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/export/CsvFileExporter.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/data/model/PracticeLogCsv.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsScreen.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModel.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/ExportState.kt" },
+    { "path": "app/src/main/java/com/abekazuki/koelog/ui/analytics/ShareIntent.kt" },
+    { "path": "app/src/main/res/xml/file_paths.xml" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/data/export/AndroidCsvFileExporterTest.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/data/model/PracticeLogCsvTest.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/ui/analytics/AnalyticsViewModelTest.kt" },
+    { "path": "app/src/test/java/com/abekazuki/koelog/ui/analytics/ShareIntentTest.kt" }
+  ]
+}
