@@ -55,8 +55,10 @@ fun AnalyticsScreen(
                 } catch (e: ActivityNotFoundException) {
                     // 受け取れるアプリが無い。U1 では結果を消すだけにし、知らせ方は U3 で決める
                     Log.w(TAG, "共有シートを開けませんでした", e)
+                } finally {
+                    // ほかの例外でも結果を残さない。残ると画面が作り直されるたびに共有シートが開き直る
+                    viewModel.onExportResultHandled()
                 }
-                viewModel.onExportResultHandled()
             }
             // 0 件と失敗の知らせは U3 で足す。それまでは結果を消すだけにする
             ExportResult.NoRecords, ExportResult.Failed -> viewModel.onExportResultHandled()
