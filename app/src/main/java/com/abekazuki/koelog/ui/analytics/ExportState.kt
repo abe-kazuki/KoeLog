@@ -11,7 +11,7 @@ data class ExportState(
     val result: ExportResult? = null
 )
 
-/** 書き出しの結果。U1 と U3 で同じ名前を使うため、種類は入れ子で置く */
+/** 書き出しの結果。`Ready` などの短い名前がほかの型とぶつからないよう、種類は入れ子で置く */
 sealed interface ExportResult {
     /** 書き出せた。[uri] は共有シートに渡す `content://` の URI */
     data class Ready(val uri: String) : ExportResult

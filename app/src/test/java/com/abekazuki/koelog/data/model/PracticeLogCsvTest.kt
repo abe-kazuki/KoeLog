@@ -8,7 +8,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
- * 14 列・1 件 1 行の明細 CSV のテスト（受け入れ基準 AC2.1.1〜AC2.4.5 と境界値）。
+ * 14 列・1 件 1 行の明細 CSV のテスト（列と行の形、セッションの並び、エスケープ、ファイル名、境界値）。
  * 計算はテストを先に書く決まりなので、仕様の例をそのまま期待値にしている。
  */
 class PracticeLogCsvTest {
