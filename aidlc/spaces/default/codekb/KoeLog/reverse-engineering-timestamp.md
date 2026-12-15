@@ -2,18 +2,18 @@
 
 ## Run Record
 
-- Date: 2026-12-06
-- Commit: abf2d34ec233232a9c45e1e6b8f06b7420578202
+- Date: 2026-12-06T17:37:16Z
+- Commit: 82f76dea8b131620a5727398612c65016e2a6e00
 
-リポジトリ全体（`./`）の初回フルスキャン（既存の CodeKB なし）。本体の Kotlin ソース・ビルド設定・マニフェスト・リソース定義はすべて読んだ。テストは Repository と `RecordViewModel` のセットアップと偽 Repository を読み、ほかはテスト名と構成を確認した。`docs/session-edit/`、ランチャーアイコン資源、Gradle Wrapper スクリプト、プロジェクト独自のツール（`.claude/agents/koelog-reviewer.md`, `.claude/hooks/pre-pr-check.sh`）は概観のみ。ビルド出力（`build/`, `app/build/`）、ツールのキャッシュ（`.gradle/`, `.idea/`, `.kotlin/`）、`local.properties`、AI-DLC 自身のインストールは開いていない。ビルド・テスト・アプリの実行はしていない。
+リポジトリ全体のフル再スキャン（インテント `history-search-filter`、Issue #9）。以前のストアは古くなっていたため、9 つの成果物をすべてこの回のスキャンから作り直した。ビルド出力（`build/`, `app/build/`）、ツールのキャッシュ（`.gradle/`, `.idea/`, `.kotlin/`）、`local.properties`、AI-DLC 自身のインストールとワークスペースは開いていない。
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: csv-export-share
-fingerprint: 8addd088bf2bcbedb31fe2d697c3443401eafe84
+intent: history-search-filter
+fingerprint: e44d44d68c3edb99a6bfa67ed6ed2123b8a0deb8
 analyzed:
   paths:
     - ./
@@ -21,44 +21,61 @@ analyzed:
     - KoeLogApplication
     - MainActivity
     - KoeLogDestination
-    - KoeLogTheme
-    - KoeLogDatabase
-    - Migrations
-    - Converters
-    - PracticeSessionEntity
-    - DrillRecordEntity
-    - MistakeEntity
-    - PracticeSessionWithDetails
-    - PracticeSessionDao
-    - DrillRecordDao
-    - MistakeDao
-    - PracticeSessionRepository
-    - PracticeSessionRepositoryImpl
-    - SessionNotFoundException
-    - DomainModels
-    - PracticeStats
-    - SessionSummary
-    - SessionChanges
-    - RecordViewModel
-    - RecordUiState
     - RecordScreen
     - SessionEditScreen
     - SessionForm
-    - HistoryViewModel
+    - RecordViewModel
+    - RecordUiState
     - HistoryScreen
+    - HistoryViewModel
     - HistoryPeriod
-    - DeleteSessionDialog
-    - SessionDetailViewModel
     - SessionDetailScreen
-    - AnalyticsViewModel
+    - SessionDetailViewModel
+    - DeleteSessionDialog
     - AnalyticsScreen
+    - AnalyticsViewModel
+    - ExportState
+    - ShareIntent
     - RatingLineChart
-    - UiComponents
+    - PracticeSessionCard
+    - AccentTypeSelector
+    - RatingSelector
+    - ConfirmDialog
+    - DrillRecordText
+    - KoeLogTheme
+    - PracticeSessionRepository
+    - PracticeSessionRepositoryImpl
+    - SessionNotFoundException
+    - KoeLogDatabase
+    - Migrations
+    - Converters
+    - PracticeSessionDao
+    - MistakeDao
+    - DrillRecordDao
+    - PracticeSessionEntity
+    - MistakeEntity
+    - DrillRecordEntity
+    - PracticeSessionWithDetails
+    - PracticeSession
+    - Mistake
+    - AccentType
+    - DrillRecord
+    - KanaRow
+    - ExercisePreset
+    - BpmHistoryPoint
+    - RatingHistoryPoint
+    - PracticeStats
+    - SessionSummary
+    - SessionChanges
+    - PracticeLogCsv
+    - CsvFileExporter
+    - AndroidCsvFileExporter
 shallow:
   paths:
+    - app/src/main/java/com/abekazuki/koelog/ui/record/
+    - app/src/main/java/com/abekazuki/koelog/ui/analytics/
+    - app/src/main/java/com/abekazuki/koelog/ui/theme/
+    - app/src/main/res/
+    - app/src/test/
     - docs/session-edit/
-    - app/src/main/res/drawable/
-    - app/src/main/res/mipmap-anydpi-v26/
-    - gradlew
-    - gradlew.bat
 ```
