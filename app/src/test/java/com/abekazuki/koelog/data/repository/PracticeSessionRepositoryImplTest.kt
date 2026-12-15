@@ -558,4 +558,30 @@ class PracticeSessionRepositoryImplTest {
             )
         )
     }
+
+    @Test
+    fun `検索語とアクセント型はセッション単位で別々に判定する`() = runBlocking {
+        // 検索語はメモに当たり、アクセント型は別の単語の間違いに当たる
+        val memoAndOtherWord = addAndLoad(
+            searchTarget(
+                date = LocalDate.of(2026, 11, 3),
+                warmupMemo = "雨の日の発声",
+                words = listOf("箸" to AccentType.ATAMADAKA)
+            )
+        )
+        // 検索語とアクセント型が、同じセッションの別々の間違いに当たる
+        val acrossMistakes = addAndLoad(
+            searchTarget(
+                date = LocalDate.of(2026, 11, 2),
+                words = listOf("雨" to AccentType.HEIBAN, "箸" to AccentType.ATAMADAKA)
+            )
+        )
+        // 検索語には当たるが、選んだアクセント型の間違いが無い
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 1), words = listOf("雨" to AccentType.HEIBAN)))
+
+        assertEquals(
+            listOf(memoAndOtherWord.id, acrossMistakes.id),
+            filteredIds(SessionFilter(keyword = "雨", accentGroup = AccentGroup.ATAMADAKA))
+        )
+    }
 }
