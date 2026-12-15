@@ -14,10 +14,12 @@ import com.abekazuki.koelog.data.model.BpmHistoryPoint
 import com.abekazuki.koelog.data.model.DrillRecord
 import com.abekazuki.koelog.data.model.ItemChanges
 import com.abekazuki.koelog.data.model.KanaRow
+import com.abekazuki.koelog.data.model.LikeEscape
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
 import com.abekazuki.koelog.data.model.SessionChanges
+import com.abekazuki.koelog.data.model.SessionFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -35,18 +37,15 @@ class PracticeSessionRepositoryImpl(
     override fun getAllSessions(): Flow<List<PracticeSession>> =
         sessionDao.getAllWithDetails().map { list -> list.map { it.toDomain() } }
 
-    override fun searchSessions(keyword: String): Flow<List<PracticeSession>> =
-        sessionDao.search(keyword).map { list -> list.map { it.toDomain() } }
-
-    override fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>> =
-        sessionDao.getBetweenWithDetails(from, to).map { list -> list.map { it.toDomain() } }
-
-    override fun searchSessionsBetween(
-        keyword: String,
-        from: LocalDate,
-        to: LocalDate
-    ): Flow<List<PracticeSession>> =
-        sessionDao.searchBetween(keyword, from, to).map { list -> list.map { it.toDomain() } }
+    override fun getFilteredSessions(filter: SessionFilter): Flow<List<PracticeSession>> =
+        sessionDao.getFilteredWithDetails(
+            keyword = if (filter.hasKeyword) LikeEscape.escape(filter.keyword) else null,
+            filterByAccent = filter.accentGroup != null,
+            // 型コードへの変換はここだけで行い、UI と ViewModel は AccentGroup だけを扱う
+            accentCodes = filter.accentGroup?.types?.map { it.code }.orEmpty(),
+            from = filter.from,
+            to = filter.to
+        ).map { list -> list.map { it.toDomain() } }
 
     override fun getSessionById(id: Long): Flow<PracticeSession?> =
         sessionDao.getByIdWithDetails(id).map { it?.toDomain() }

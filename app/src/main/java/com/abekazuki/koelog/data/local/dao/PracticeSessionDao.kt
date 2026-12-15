@@ -33,36 +33,47 @@ interface PracticeSessionDao {
     @Query("SELECT * FROM practice_sessions ORDER BY date DESC, createdAt DESC")
     fun getAllWithDetails(): Flow<List<PracticeSessionWithDetails>>
 
+    /**
+     * 履歴の絞り込み。条件はすべて AND で、null（[filterByAccent] は false）の条件は絞り込まない。
+     *
+     * - [keyword] はエスケープ済みの検索語（`LikeEscape.escape()`）。`ESCAPE '\'` と組で、`%` `_` を文字として扱う
+     * - 単語とアクセント型は `EXISTS` で判定し、間違いが複数当たっても同じセッションを 2 回返さない
+     * - [accentCodes] は正しいアクセント型（`correctAccentCode`）のコード
+     */
     @Transaction
     @Query(
         """
         SELECT * FROM practice_sessions
-        WHERE warmupMemo LIKE '%' || :keyword || '%' OR readingMemo LIKE '%' || :keyword || '%'
+        WHERE (
+            :keyword IS NULL
+            OR warmupMemo LIKE '%' || :keyword || '%' ESCAPE '\'
+            OR readingMemo LIKE '%' || :keyword || '%' ESCAPE '\'
+            OR EXISTS (
+                SELECT 1 FROM mistakes
+                WHERE mistakes.sessionId = practice_sessions.id
+                  AND mistakes.word LIKE '%' || :keyword || '%' ESCAPE '\'
+            )
+        )
+          AND (
+            :filterByAccent = 0
+            OR EXISTS (
+                SELECT 1 FROM mistakes
+                WHERE mistakes.sessionId = practice_sessions.id
+                  AND mistakes.correctAccentCode IN (:accentCodes)
+            )
+        )
+          AND (:from IS NULL OR date >= :from)
+          AND (:to IS NULL OR date <= :to)
         ORDER BY date DESC, createdAt DESC
         """
     )
-    fun search(keyword: String): Flow<List<PracticeSessionWithDetails>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT * FROM practice_sessions
-        WHERE date BETWEEN :from AND :to
-        ORDER BY date DESC, createdAt DESC
-        """
-    )
-    fun getBetweenWithDetails(from: LocalDate, to: LocalDate): Flow<List<PracticeSessionWithDetails>>
-
-    @Transaction
-    @Query(
-        """
-        SELECT * FROM practice_sessions
-        WHERE (warmupMemo LIKE '%' || :keyword || '%' OR readingMemo LIKE '%' || :keyword || '%')
-          AND date BETWEEN :from AND :to
-        ORDER BY date DESC, createdAt DESC
-        """
-    )
-    fun searchBetween(keyword: String, from: LocalDate, to: LocalDate): Flow<List<PracticeSessionWithDetails>>
+    fun getFilteredWithDetails(
+        keyword: String?,
+        filterByAccent: Boolean,
+        accentCodes: List<Int>,
+        from: LocalDate?,
+        to: LocalDate?
+    ): Flow<List<PracticeSessionWithDetails>>
 
     @Transaction
     @Query("SELECT * FROM practice_sessions WHERE id = :id")

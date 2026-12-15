@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.abekazuki.koelog.data.model.AccentGroup
 import com.abekazuki.koelog.ui.components.PracticeSessionCard
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,6 +44,7 @@ fun HistoryScreen(
     val sessions by viewModel.sessions.collectAsState()
     val query by viewModel.query.collectAsState()
     val period by viewModel.period.collectAsState()
+    val accentGroup by viewModel.accentGroup.collectAsState()
     // 記録そのものではなく ID で持ち、確認に出す内容は最新の一覧から引く
     var deletingSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -61,7 +63,7 @@ fun HistoryScreen(
         OutlinedTextField(
             value = query,
             onValueChange = viewModel::updateQuery,
-            label = { Text("気づき・課題を検索") },
+            label = { Text("気づき・課題・単語を検索") },
             leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
             singleLine = true,
             modifier = Modifier
@@ -91,6 +93,22 @@ fun HistoryScreen(
             )
         }
 
+        // 正しいアクセント型の分類で絞り込む。選べるのは 1 つだけで、もう一度押すと解除
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            AccentGroup.entries.forEach { group ->
+                FilterChip(
+                    selected = accentGroup == group,
+                    onClick = { viewModel.toggleAccentGroup(group) },
+                    label = { Text(group.label) }
+                )
+            }
+        }
+
         if (sessions.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize(),
@@ -98,7 +116,7 @@ fun HistoryScreen(
             ) {
                 Text(
                     text = when {
-                        query.isNotBlank() -> "見つかりませんでした"
+                        query.isNotBlank() || accentGroup != null -> "見つかりませんでした"
                         period != HistoryPeriod.ALL -> "この期間の記録はありません"
                         else -> "まだ記録がありません"
                     },

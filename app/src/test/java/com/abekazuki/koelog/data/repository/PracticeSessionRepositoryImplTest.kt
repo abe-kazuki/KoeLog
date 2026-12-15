@@ -5,11 +5,13 @@ import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.abekazuki.koelog.data.local.KoeLogDatabase
+import com.abekazuki.koelog.data.model.AccentGroup
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.DrillRecord
 import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.data.model.SessionFilter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -106,6 +108,26 @@ class PracticeSessionRepositoryImplTest {
         listOf("practice_sessions", "drill_records", "mistakes").map { rows("SELECT * FROM $it ORDER BY id") }
 
     private fun execSql(sql: String) = database.openHelper.writableDatabase.execSQL(sql)
+
+    private suspend fun filteredIds(filter: SessionFilter): List<Long> =
+        repository.getFilteredSessions(filter).first().map { it.id }
+
+    /** 絞り込みの試験用の記録。[words] は単語と正しいアクセント型（間違えた型は [wrongAccent]） */
+    private fun searchTarget(
+        date: LocalDate = LocalDate.of(2026, 11, 1),
+        warmupMemo: String = "",
+        readingMemo: String = "",
+        words: List<Pair<String, AccentType>> = emptyList(),
+        wrongAccent: AccentType = AccentType.NAKADAKA_4
+    ) = PracticeSession(
+        date = date,
+        warmupMemo = warmupMemo,
+        readingMemo = readingMemo,
+        mistakes = words.map { (word, correct) ->
+            Mistake(word = word, correctAccent = correct, wrongAccent = wrongAccent, createdAt = createdAt)
+        },
+        createdAt = createdAt
+    )
 
     private suspend fun reload(session: PracticeSession): PracticeSession =
         checkNotNull(repository.getSessionById(session.id).first())
@@ -212,8 +234,8 @@ class PracticeSessionRepositoryImplTest {
 
         repository.updateSession(saved.copy(date = newDate))
 
-        assertEquals(emptyList<PracticeSession>(), repository.getSessionsBetween(saved.date, saved.date).first())
-        assertEquals(listOf(saved.id), repository.getSessionsBetween(newDate, newDate).first().map { it.id })
+        assertEquals(emptyList<Long>(), filteredIds(SessionFilter(from = saved.date, to = saved.date)))
+        assertEquals(listOf(saved.id), filteredIds(SessionFilter(from = newDate, to = newDate)))
         assertEquals(listOf(newDate), repository.getPracticeDates().first())
     }
 
@@ -421,5 +443,145 @@ class PracticeSessionRepositoryImplTest {
         )
         assertEquals(0, database.mistakeDao().updateContent(saved.id, mistakeId, "x", 0, 1, ""))
         assertEquals(before, allRows())
+    }
+
+    // --- 履歴の絞り込み ---
+
+    @Test
+    fun `検索語がアクセント間違いの単語に部分一致するとセッションが見つかる`() = runBlocking {
+        val rain = addAndLoad(searchTarget(warmupMemo = "リップロール", words = listOf("雨" to AccentType.ATAMADAKA)))
+        val amenbo = addAndLoad(searchTarget(words = listOf("あめんぼあかいな" to AccentType.HEIBAN)))
+        addAndLoad(searchTarget(warmupMemo = "外郎売", words = listOf("箸" to AccentType.ATAMADAKA)))
+
+        assertEquals(listOf(rain.id), filteredIds(SessionFilter(keyword = "雨")))
+        assertEquals(listOf(amenbo.id), filteredIds(SessionFilter(keyword = "あめんぼ")))
+        assertEquals(emptyList<Long>(), filteredIds(SessionFilter(keyword = "雪")))
+    }
+
+    @Test
+    fun `検索語はメモにも今までどおり当たる`() = runBlocking {
+        val warmup = addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 2), warmupMemo = "外郎売の早口"))
+        val reading = addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 1), readingMemo = "外郎売で噛んだ"))
+        addAndLoad(searchTarget(warmupMemo = "リップロール"))
+
+        // 並びは日付の新しい順
+        assertEquals(listOf(warmup.id, reading.id), filteredIds(SessionFilter(keyword = "外郎売")))
+        // 空白だけの検索語では絞り込まない
+        assertEquals(3, filteredIds(SessionFilter(keyword = "  ")).size)
+    }
+
+    @Test
+    fun `同じセッションの複数の単語が当たっても1回だけ返す`() = runBlocking {
+        val saved = addAndLoad(
+            searchTarget(
+                warmupMemo = "雨の日",
+                words = listOf("雨" to AccentType.ATAMADAKA, "雨雲" to AccentType.NAKADAKA_3)
+            )
+        )
+
+        assertEquals(listOf(saved.id), filteredIds(SessionFilter(keyword = "雨")))
+    }
+
+    @Test
+    fun `検索語と期間はANDで絞り込む`() = runBlocking {
+        val inRange = addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 10), words = listOf("雨" to AccentType.ATAMADAKA)))
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 10, 31), words = listOf("雨" to AccentType.ATAMADAKA)))
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 10), words = listOf("箸" to AccentType.ATAMADAKA)))
+
+        assertEquals(
+            listOf(inRange.id),
+            filteredIds(
+                SessionFilter(keyword = "雨", from = LocalDate.of(2026, 11, 1), to = LocalDate.of(2026, 11, 30))
+            )
+        )
+    }
+
+    @Test
+    fun `パーセントとアンダースコアは文字として検索する`() = runBlocking {
+        val percent = addAndLoad(searchTarget(warmupMemo = "息の量を50%に"))
+        val underscore = addAndLoad(searchTarget(words = listOf("a_b" to AccentType.HEIBAN)))
+        addAndLoad(searchTarget(warmupMemo = "500回"))
+
+        assertEquals(listOf(percent.id), filteredIds(SessionFilter(keyword = "50%")))
+        assertEquals(listOf(percent.id), filteredIds(SessionFilter(keyword = "%")))
+        assertEquals(listOf(underscore.id), filteredIds(SessionFilter(keyword = "_")))
+    }
+
+    @Test
+    fun `バックスラッシュを含む検索語も文字として検索する`() = runBlocking {
+        val backslash = addAndLoad(searchTarget(readingMemo = "C:\\メモ"))
+        addAndLoad(searchTarget(readingMemo = "メモ"))
+
+        assertEquals(listOf(backslash.id), filteredIds(SessionFilter(keyword = "\\")))
+        assertEquals(listOf(backslash.id), filteredIds(SessionFilter(keyword = ":\\メ")))
+    }
+
+    @Test
+    fun `正しいアクセント型が選んだ分類に入るセッションだけを返す`() = runBlocking {
+        // 中高型は 2 型と 5 型（まとめの両端）のどちらでも当たる
+        val nakadaka2 = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 3), words = listOf("雨雲" to AccentType.NAKADAKA_2))
+        )
+        val nakadaka5 = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 2), words = listOf("あめんぼあかいな" to AccentType.NAKADAKA_5))
+        )
+        // 間違えた型が中高型でも、正しい型が平板型なら当たらない
+        val heiban = addAndLoad(
+            searchTarget(words = listOf("飴" to AccentType.HEIBAN), wrongAccent = AccentType.NAKADAKA_3)
+        )
+        val odaka = addAndLoad(searchTarget(words = listOf("花" to AccentType.ODAKA)))
+        // 間違いの無いセッションはどの分類でも当たらない
+        addAndLoad(searchTarget(warmupMemo = "リップロール"))
+
+        assertEquals(listOf(nakadaka2.id, nakadaka5.id), filteredIds(SessionFilter(accentGroup = AccentGroup.NAKADAKA)))
+        assertEquals(listOf(heiban.id), filteredIds(SessionFilter(accentGroup = AccentGroup.HEIBAN)))
+        assertEquals(listOf(odaka.id), filteredIds(SessionFilter(accentGroup = AccentGroup.ODAKA)))
+        assertEquals(emptyList<Long>(), filteredIds(SessionFilter(accentGroup = AccentGroup.ATAMADAKA)))
+    }
+
+    @Test
+    fun `アクセント型と期間はANDで絞り込む`() = runBlocking {
+        val inRange = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 30), words = listOf("箸" to AccentType.ATAMADAKA))
+        )
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 12, 1), words = listOf("箸" to AccentType.ATAMADAKA)))
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 15), words = listOf("橋" to AccentType.ODAKA)))
+
+        assertEquals(
+            listOf(inRange.id),
+            filteredIds(
+                SessionFilter(
+                    accentGroup = AccentGroup.ATAMADAKA,
+                    from = LocalDate.of(2026, 11, 1),
+                    to = LocalDate.of(2026, 11, 30)
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `検索語とアクセント型はセッション単位で別々に判定する`() = runBlocking {
+        // 検索語はメモに当たり、アクセント型は別の単語の間違いに当たる
+        val memoAndOtherWord = addAndLoad(
+            searchTarget(
+                date = LocalDate.of(2026, 11, 3),
+                warmupMemo = "雨の日の発声",
+                words = listOf("箸" to AccentType.ATAMADAKA)
+            )
+        )
+        // 検索語とアクセント型が、同じセッションの別々の間違いに当たる
+        val acrossMistakes = addAndLoad(
+            searchTarget(
+                date = LocalDate.of(2026, 11, 2),
+                words = listOf("雨" to AccentType.HEIBAN, "箸" to AccentType.ATAMADAKA)
+            )
+        )
+        // 検索語には当たるが、選んだアクセント型の間違いが無い
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 1), words = listOf("雨" to AccentType.HEIBAN)))
+
+        assertEquals(
+            listOf(memoAndOtherWord.id, acrossMistakes.id),
+            filteredIds(SessionFilter(keyword = "雨", accentGroup = AccentGroup.ATAMADAKA))
+        )
     }
 }
