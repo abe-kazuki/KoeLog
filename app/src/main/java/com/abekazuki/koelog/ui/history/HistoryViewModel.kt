@@ -2,6 +2,7 @@ package com.abekazuki.koelog.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.abekazuki.koelog.data.model.AccentGroup
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.SessionFilter
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
@@ -28,11 +29,19 @@ class HistoryViewModel(
     private val _period = MutableStateFlow(HistoryPeriod.ALL)
     val period: StateFlow<HistoryPeriod> = _period
 
-    // 検索語の入力だけdebounceし、期間の切り替えはすぐ反映する
+    private val _accentGroup = MutableStateFlow<AccentGroup?>(null)
+    /** 選んでいるアクセント型の分類。null なら絞り込まない */
+    val accentGroup: StateFlow<AccentGroup?> = _accentGroup
+
+    // 検索語の入力だけdebounceし、期間とアクセント型の切り替えはすぐ反映する
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    val sessions: StateFlow<List<PracticeSession>> = combine(_query.debounce(200), _period) { keyword, period ->
+    val sessions: StateFlow<List<PracticeSession>> = combine(
+        _query.debounce(200),
+        _period,
+        _accentGroup
+    ) { keyword, period, accentGroup ->
         val range = period.range(today())
-        SessionFilter(keyword = keyword, from = range?.start, to = range?.endInclusive)
+        SessionFilter(keyword = keyword, accentGroup = accentGroup, from = range?.start, to = range?.endInclusive)
     }
         .flatMapLatest { filter -> repository.getFilteredSessions(filter) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -43,6 +52,11 @@ class HistoryViewModel(
 
     fun updatePeriod(period: HistoryPeriod) {
         _period.value = period
+    }
+
+    /** 選べるのは 1 つだけ。選んでいるものをもう一度押すと解除し、別のものを押すと切り替える */
+    fun toggleAccentGroup(group: AccentGroup) {
+        _accentGroup.value = if (_accentGroup.value == group) null else group
     }
 
     fun delete(session: PracticeSession) {

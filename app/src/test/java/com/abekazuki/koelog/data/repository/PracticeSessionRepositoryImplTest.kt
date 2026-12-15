@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.abekazuki.koelog.data.local.KoeLogDatabase
+import com.abekazuki.koelog.data.model.AccentGroup
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.DrillRecord
 import com.abekazuki.koelog.data.model.KanaRow
@@ -513,5 +514,48 @@ class PracticeSessionRepositoryImplTest {
 
         assertEquals(listOf(backslash.id), filteredIds(SessionFilter(keyword = "\\")))
         assertEquals(listOf(backslash.id), filteredIds(SessionFilter(keyword = ":\\メ")))
+    }
+
+    @Test
+    fun `正しいアクセント型が選んだ分類に入るセッションだけを返す`() = runBlocking {
+        // 中高型は 2 型と 5 型（まとめの両端）のどちらでも当たる
+        val nakadaka2 = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 3), words = listOf("雨雲" to AccentType.NAKADAKA_2))
+        )
+        val nakadaka5 = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 2), words = listOf("あめんぼあかいな" to AccentType.NAKADAKA_5))
+        )
+        // 間違えた型が中高型でも、正しい型が平板型なら当たらない
+        val heiban = addAndLoad(
+            searchTarget(words = listOf("飴" to AccentType.HEIBAN), wrongAccent = AccentType.NAKADAKA_3)
+        )
+        val odaka = addAndLoad(searchTarget(words = listOf("花" to AccentType.ODAKA)))
+        // 間違いの無いセッションはどの分類でも当たらない
+        addAndLoad(searchTarget(warmupMemo = "リップロール"))
+
+        assertEquals(listOf(nakadaka2.id, nakadaka5.id), filteredIds(SessionFilter(accentGroup = AccentGroup.NAKADAKA)))
+        assertEquals(listOf(heiban.id), filteredIds(SessionFilter(accentGroup = AccentGroup.HEIBAN)))
+        assertEquals(listOf(odaka.id), filteredIds(SessionFilter(accentGroup = AccentGroup.ODAKA)))
+        assertEquals(emptyList<Long>(), filteredIds(SessionFilter(accentGroup = AccentGroup.ATAMADAKA)))
+    }
+
+    @Test
+    fun `アクセント型と期間はANDで絞り込む`() = runBlocking {
+        val inRange = addAndLoad(
+            searchTarget(date = LocalDate.of(2026, 11, 30), words = listOf("箸" to AccentType.ATAMADAKA))
+        )
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 12, 1), words = listOf("箸" to AccentType.ATAMADAKA)))
+        addAndLoad(searchTarget(date = LocalDate.of(2026, 11, 15), words = listOf("橋" to AccentType.ODAKA)))
+
+        assertEquals(
+            listOf(inRange.id),
+            filteredIds(
+                SessionFilter(
+                    accentGroup = AccentGroup.ATAMADAKA,
+                    from = LocalDate.of(2026, 11, 1),
+                    to = LocalDate.of(2026, 11, 30)
+                )
+            )
+        )
     }
 }
