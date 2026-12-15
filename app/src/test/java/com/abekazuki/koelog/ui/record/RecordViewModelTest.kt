@@ -8,6 +8,7 @@ import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.Mistake
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
+import com.abekazuki.koelog.data.model.SessionFilter
 import com.abekazuki.koelog.data.repository.PracticeSessionRepository
 import com.abekazuki.koelog.data.repository.SessionNotFoundException
 import kotlinx.coroutines.CompletableDeferred
@@ -495,13 +496,7 @@ class RecordViewModelTest {
 
         override suspend fun deleteSession(session: PracticeSession) = error("使わない")
         override fun getAllSessions(): Flow<List<PracticeSession>> = emptyFlow()
-        override fun searchSessions(keyword: String): Flow<List<PracticeSession>> = emptyFlow()
-        override fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>> = emptyFlow()
-        override fun searchSessionsBetween(
-            keyword: String,
-            from: LocalDate,
-            to: LocalDate
-        ): Flow<List<PracticeSession>> = emptyFlow()
+        override fun getFilteredSessions(filter: SessionFilter): Flow<List<PracticeSession>> = emptyFlow()
         override fun countByCorrectAccent(): Flow<List<Pair<AccentType, Int>>> = emptyFlow()
         override fun topMistakeWords(): Flow<List<Pair<String, Int>>> = emptyFlow()
         override fun getBpmHistory(): Flow<List<BpmHistoryPoint>> = emptyFlow()

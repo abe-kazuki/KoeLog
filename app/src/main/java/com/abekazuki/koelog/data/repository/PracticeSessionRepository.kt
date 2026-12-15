@@ -5,15 +5,14 @@ import com.abekazuki.koelog.data.model.BpmHistoryPoint
 import com.abekazuki.koelog.data.model.KanaRow
 import com.abekazuki.koelog.data.model.PracticeSession
 import com.abekazuki.koelog.data.model.RatingHistoryPoint
+import com.abekazuki.koelog.data.model.SessionFilter
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 interface PracticeSessionRepository {
     fun getAllSessions(): Flow<List<PracticeSession>>
-    fun searchSessions(keyword: String): Flow<List<PracticeSession>>
-    /** [from]〜[to]（両端を含む）の日付のセッション */
-    fun getSessionsBetween(from: LocalDate, to: LocalDate): Flow<List<PracticeSession>>
-    fun searchSessionsBetween(keyword: String, from: LocalDate, to: LocalDate): Flow<List<PracticeSession>>
+    /** [filter] の条件をすべて満たすセッション。日付の新しい順、同じ日なら作成日時の新しい順 */
+    fun getFilteredSessions(filter: SessionFilter): Flow<List<PracticeSession>>
     fun getSessionById(id: Long): Flow<PracticeSession?>
     suspend fun addSession(session: PracticeSession)
     /**
