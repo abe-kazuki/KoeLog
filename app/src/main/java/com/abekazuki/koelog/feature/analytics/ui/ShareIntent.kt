@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.analytics
+package com.abekazuki.koelog.feature.analytics.ui
 
 import android.content.ClipData
 import android.content.Intent

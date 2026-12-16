@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.analytics
+package com.abekazuki.koelog.feature.analytics.ui
 
 import android.app.Application
 import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter

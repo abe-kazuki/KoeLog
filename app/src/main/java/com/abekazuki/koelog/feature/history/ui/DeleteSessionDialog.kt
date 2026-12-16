@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.history
+package com.abekazuki.koelog.feature.history.ui
 
 import androidx.compose.runtime.Composable
 import com.abekazuki.koelog.core.model.PracticeSession

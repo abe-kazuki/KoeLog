@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.record
+package com.abekazuki.koelog.feature.record.ui
 
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable

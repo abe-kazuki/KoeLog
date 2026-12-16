@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.history
+package com.abekazuki.koelog.feature.history.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

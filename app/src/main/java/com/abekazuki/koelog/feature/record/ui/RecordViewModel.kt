@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.record
+package com.abekazuki.koelog.feature.record.ui
 
 import android.util.Log
 import androidx.lifecycle.ViewModel

@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.history
+package com.abekazuki.koelog.feature.history.ui
 
 import com.abekazuki.koelog.core.model.AccentGroup
 import com.abekazuki.koelog.core.model.AccentType

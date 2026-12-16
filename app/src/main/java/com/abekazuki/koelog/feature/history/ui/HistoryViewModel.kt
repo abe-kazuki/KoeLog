@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.history
+package com.abekazuki.koelog.feature.history.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

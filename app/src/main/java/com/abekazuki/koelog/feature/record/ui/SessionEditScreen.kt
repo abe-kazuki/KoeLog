@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.record
+package com.abekazuki.koelog.feature.record.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding

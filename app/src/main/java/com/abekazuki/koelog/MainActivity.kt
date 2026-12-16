@@ -30,16 +30,16 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
-import com.abekazuki.koelog.ui.analytics.AnalyticsScreen
-import com.abekazuki.koelog.ui.analytics.AnalyticsViewModel
-import com.abekazuki.koelog.ui.history.HistoryScreen
-import com.abekazuki.koelog.ui.history.HistoryViewModel
-import com.abekazuki.koelog.ui.history.SessionDetailScreen
-import com.abekazuki.koelog.ui.history.SessionDetailViewModel
+import com.abekazuki.koelog.feature.analytics.ui.AnalyticsScreen
+import com.abekazuki.koelog.feature.analytics.ui.AnalyticsViewModel
+import com.abekazuki.koelog.feature.history.ui.HistoryScreen
+import com.abekazuki.koelog.feature.history.ui.HistoryViewModel
+import com.abekazuki.koelog.feature.history.ui.SessionDetailScreen
+import com.abekazuki.koelog.feature.history.ui.SessionDetailViewModel
 import com.abekazuki.koelog.navigation.KoeLogDestination
-import com.abekazuki.koelog.ui.record.RecordScreen
-import com.abekazuki.koelog.ui.record.RecordViewModel
-import com.abekazuki.koelog.ui.record.SessionEditScreen
+import com.abekazuki.koelog.feature.record.ui.RecordScreen
+import com.abekazuki.koelog.feature.record.ui.RecordViewModel
+import com.abekazuki.koelog.feature.record.ui.SessionEditScreen
 import com.abekazuki.koelog.core.ui.theme.KoeLogTheme
 import kotlinx.coroutines.launch
 
