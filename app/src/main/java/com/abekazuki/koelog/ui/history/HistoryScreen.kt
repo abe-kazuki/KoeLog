@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.abekazuki.koelog.data.model.AccentGroup
+import com.abekazuki.koelog.core.model.AccentGroup
 import com.abekazuki.koelog.ui.components.PracticeSessionCard
 
 @OptIn(ExperimentalMaterial3Api::class)

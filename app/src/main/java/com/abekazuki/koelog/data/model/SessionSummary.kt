@@ -1,5 +1,7 @@
 package com.abekazuki.koelog.data.model
 
+import com.abekazuki.koelog.core.model.PracticeSession
+
 /**
  * 履歴詳細画面の上部に出す、1セッション分の練習量のまとめ。
  * 数えるのは開いているセッションだけ（同じ日付の別セッションは合算しない）。

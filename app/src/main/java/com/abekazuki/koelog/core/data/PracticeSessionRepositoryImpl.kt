@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.repository
+package com.abekazuki.koelog.core.data
 
 import androidx.room.withTransaction
 import com.abekazuki.koelog.core.database.KoeLogDatabase
@@ -9,17 +9,17 @@ import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
 import com.abekazuki.koelog.core.database.entity.MistakeEntity
 import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
 import com.abekazuki.koelog.core.database.relation.PracticeSessionWithDetails
-import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.BpmHistoryPoint
-import com.abekazuki.koelog.data.model.DrillRecord
-import com.abekazuki.koelog.data.model.ItemChanges
-import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.LikeEscape
-import com.abekazuki.koelog.data.model.Mistake
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.model.RatingHistoryPoint
-import com.abekazuki.koelog.data.model.SessionChanges
-import com.abekazuki.koelog.data.model.SessionFilter
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.BpmHistoryPoint
+import com.abekazuki.koelog.core.model.DrillRecord
+import com.abekazuki.koelog.core.model.ItemChanges
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.LikeEscape
+import com.abekazuki.koelog.core.model.Mistake
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.SessionChanges
+import com.abekazuki.koelog.core.model.SessionFilter
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant

@@ -3,12 +3,12 @@ package com.abekazuki.koelog.ui.record
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.data.model.defaultExercisePresets
-import com.abekazuki.koelog.data.repository.PracticeSessionRepository
-import com.abekazuki.koelog.data.repository.SessionNotFoundException
+import com.abekazuki.koelog.core.data.PracticeSessionRepository
+import com.abekazuki.koelog.core.data.SessionNotFoundException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow

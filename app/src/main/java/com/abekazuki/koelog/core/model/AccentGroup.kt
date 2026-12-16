@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 /**
  * 履歴の絞り込みに使うアクセント型の分類。

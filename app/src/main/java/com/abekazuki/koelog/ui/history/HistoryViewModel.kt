@@ -2,10 +2,10 @@ package com.abekazuki.koelog.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.abekazuki.koelog.data.model.AccentGroup
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.model.SessionFilter
-import com.abekazuki.koelog.data.repository.PracticeSessionRepository
+import com.abekazuki.koelog.core.model.AccentGroup
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted

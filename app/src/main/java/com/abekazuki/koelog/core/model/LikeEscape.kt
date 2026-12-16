@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 /**
  * LIKE の検索語に含まれる `%` と `_` を、ワイルドカードではなく文字として扱うためのエスケープ。

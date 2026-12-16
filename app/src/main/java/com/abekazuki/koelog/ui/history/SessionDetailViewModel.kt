@@ -2,8 +2,8 @@ package com.abekazuki.koelog.ui.history
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.repository.PracticeSessionRepository
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn

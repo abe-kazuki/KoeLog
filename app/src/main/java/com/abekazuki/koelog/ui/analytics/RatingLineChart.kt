@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.abekazuki.koelog.data.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import java.time.format.DateTimeFormatter
 
 private val chartDateFormatter = DateTimeFormatter.ofPattern("M/d")

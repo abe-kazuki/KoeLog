@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 data class DrillRecord(
     val id: Long = 0,

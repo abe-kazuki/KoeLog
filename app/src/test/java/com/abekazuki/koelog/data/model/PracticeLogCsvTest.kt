@@ -1,5 +1,10 @@
 package com.abekazuki.koelog.data.model
 
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.DrillRecord
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.Mistake
+import com.abekazuki.koelog.core.model.PracticeSession
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

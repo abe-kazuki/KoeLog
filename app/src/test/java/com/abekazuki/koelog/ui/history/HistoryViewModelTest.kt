@@ -1,13 +1,13 @@
 package com.abekazuki.koelog.ui.history
 
-import com.abekazuki.koelog.data.model.AccentGroup
-import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.BpmHistoryPoint
-import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.model.RatingHistoryPoint
-import com.abekazuki.koelog.data.model.SessionFilter
-import com.abekazuki.koelog.data.repository.PracticeSessionRepository
+import com.abekazuki.koelog.core.model.AccentGroup
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.BpmHistoryPoint
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

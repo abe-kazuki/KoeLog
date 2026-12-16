@@ -1,6 +1,6 @@
 package com.abekazuki.koelog.ui.components
 
-import com.abekazuki.koelog.data.model.DrillRecord
+import com.abekazuki.koelog.core.model.DrillRecord
 
 /** 「母4 子3 響5」形式。1つも評価していなければnull。 */
 fun DrillRecord.ratingsLabel(): String? {

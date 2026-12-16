@@ -1,17 +1,17 @@
-package com.abekazuki.koelog.data.repository
+package com.abekazuki.koelog.core.data
 
 import android.app.Application
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.abekazuki.koelog.core.database.KoeLogDatabase
-import com.abekazuki.koelog.data.model.AccentGroup
-import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.DrillRecord
-import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.Mistake
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.model.SessionFilter
+import com.abekazuki.koelog.core.model.AccentGroup
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.DrillRecord
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.Mistake
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.SessionFilter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After

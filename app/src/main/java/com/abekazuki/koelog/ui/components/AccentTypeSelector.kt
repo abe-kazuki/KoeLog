@@ -13,7 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.abekazuki.koelog.data.model.AccentType
+import com.abekazuki.koelog.core.model.AccentType
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 import java.time.LocalDate
 import java.time.LocalDateTime

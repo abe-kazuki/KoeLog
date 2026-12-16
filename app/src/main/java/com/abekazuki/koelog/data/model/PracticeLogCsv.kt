@@ -1,5 +1,7 @@
 package com.abekazuki.koelog.data.model
 
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.PracticeSession
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 

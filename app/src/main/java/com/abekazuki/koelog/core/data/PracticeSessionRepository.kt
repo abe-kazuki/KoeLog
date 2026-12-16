@@ -1,11 +1,11 @@
-package com.abekazuki.koelog.data.repository
+package com.abekazuki.koelog.core.data
 
-import com.abekazuki.koelog.data.model.AccentType
-import com.abekazuki.koelog.data.model.BpmHistoryPoint
-import com.abekazuki.koelog.data.model.KanaRow
-import com.abekazuki.koelog.data.model.PracticeSession
-import com.abekazuki.koelog.data.model.RatingHistoryPoint
-import com.abekazuki.koelog.data.model.SessionFilter
+import com.abekazuki.koelog.core.model.AccentType
+import com.abekazuki.koelog.core.model.BpmHistoryPoint
+import com.abekazuki.koelog.core.model.KanaRow
+import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.SessionFilter
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 

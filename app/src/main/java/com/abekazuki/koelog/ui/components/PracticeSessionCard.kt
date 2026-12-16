@@ -15,7 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.abekazuki.koelog.data.model.PracticeSession
+import com.abekazuki.koelog.core.model.PracticeSession
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 

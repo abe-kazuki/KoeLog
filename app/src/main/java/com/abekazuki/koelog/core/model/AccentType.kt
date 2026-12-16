@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 enum class AccentType(val code: Int, val displayName: String) {
     HEIBAN(0, "平板型（0型）"),

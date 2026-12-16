@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.core.model
 
 /** 子（種目記録・間違い）1種類分の差分。変わっていない子はどこにも入らない */
 data class ItemChanges<T>(
