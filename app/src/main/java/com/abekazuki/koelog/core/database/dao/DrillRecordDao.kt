@@ -1,9 +1,9 @@
-package com.abekazuki.koelog.data.local.dao
+package com.abekazuki.koelog.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
-import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
+import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 

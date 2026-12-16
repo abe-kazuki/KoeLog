@@ -1,16 +1,16 @@
-package com.abekazuki.koelog.data.local
+package com.abekazuki.koelog.core.database
 
 import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
-import com.abekazuki.koelog.data.local.dao.DrillRecordDao
-import com.abekazuki.koelog.data.local.dao.MistakeDao
-import com.abekazuki.koelog.data.local.dao.PracticeSessionDao
-import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
-import com.abekazuki.koelog.data.local.entity.MistakeEntity
-import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
+import com.abekazuki.koelog.core.database.dao.DrillRecordDao
+import com.abekazuki.koelog.core.database.dao.MistakeDao
+import com.abekazuki.koelog.core.database.dao.PracticeSessionDao
+import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
+import com.abekazuki.koelog.core.database.entity.MistakeEntity
+import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
 
 @Database(
     entities = [MistakeEntity::class, PracticeSessionEntity::class, DrillRecordEntity::class],

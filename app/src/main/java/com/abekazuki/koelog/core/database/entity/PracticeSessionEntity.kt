@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.local.entity
+package com.abekazuki.koelog.core.database.entity
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

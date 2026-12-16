@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.local
+package com.abekazuki.koelog.core.database
 
 import androidx.room.TypeConverter
 import java.time.LocalDate

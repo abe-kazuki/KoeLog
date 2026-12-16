@@ -1,14 +1,14 @@
 package com.abekazuki.koelog.data.repository
 
 import androidx.room.withTransaction
-import com.abekazuki.koelog.data.local.KoeLogDatabase
-import com.abekazuki.koelog.data.local.dao.DrillRecordDao
-import com.abekazuki.koelog.data.local.dao.MistakeDao
-import com.abekazuki.koelog.data.local.dao.PracticeSessionDao
-import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
-import com.abekazuki.koelog.data.local.entity.MistakeEntity
-import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
-import com.abekazuki.koelog.data.local.relation.PracticeSessionWithDetails
+import com.abekazuki.koelog.core.database.KoeLogDatabase
+import com.abekazuki.koelog.core.database.dao.DrillRecordDao
+import com.abekazuki.koelog.core.database.dao.MistakeDao
+import com.abekazuki.koelog.core.database.dao.PracticeSessionDao
+import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
+import com.abekazuki.koelog.core.database.entity.MistakeEntity
+import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
+import com.abekazuki.koelog.core.database.relation.PracticeSessionWithDetails
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.BpmHistoryPoint
 import com.abekazuki.koelog.data.model.DrillRecord

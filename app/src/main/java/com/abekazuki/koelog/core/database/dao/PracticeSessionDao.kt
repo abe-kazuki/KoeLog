@@ -1,12 +1,12 @@
-package com.abekazuki.koelog.data.local.dao
+package com.abekazuki.koelog.core.database.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Transaction
-import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
-import com.abekazuki.koelog.data.local.relation.PracticeSessionWithDetails
+import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
+import com.abekazuki.koelog.core.database.relation.PracticeSessionWithDetails
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 

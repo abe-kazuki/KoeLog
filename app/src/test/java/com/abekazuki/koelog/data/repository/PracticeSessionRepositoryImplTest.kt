@@ -4,7 +4,7 @@ import android.app.Application
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
-import com.abekazuki.koelog.data.local.KoeLogDatabase
+import com.abekazuki.koelog.core.database.KoeLogDatabase
 import com.abekazuki.koelog.data.model.AccentGroup
 import com.abekazuki.koelog.data.model.AccentType
 import com.abekazuki.koelog.data.model.DrillRecord

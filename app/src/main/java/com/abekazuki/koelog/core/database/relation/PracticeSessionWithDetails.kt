@@ -1,10 +1,10 @@
-package com.abekazuki.koelog.data.local.relation
+package com.abekazuki.koelog.core.database.relation
 
 import androidx.room.Embedded
 import androidx.room.Relation
-import com.abekazuki.koelog.data.local.entity.DrillRecordEntity
-import com.abekazuki.koelog.data.local.entity.MistakeEntity
-import com.abekazuki.koelog.data.local.entity.PracticeSessionEntity
+import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
+import com.abekazuki.koelog.core.database.entity.MistakeEntity
+import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
 
 data class PracticeSessionWithDetails(
     @Embedded val session: PracticeSessionEntity,

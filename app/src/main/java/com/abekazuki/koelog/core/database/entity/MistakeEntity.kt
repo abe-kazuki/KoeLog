@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.local.entity
+package com.abekazuki.koelog.core.database.entity
 
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Entity(
-    tableName = "drill_records",
+    tableName = "mistakes",
     foreignKeys = [
         ForeignKey(
             entity = PracticeSessionEntity::class,
@@ -17,15 +17,13 @@ import androidx.room.PrimaryKey
     ],
     indices = [Index("sessionId")]
 )
-data class DrillRecordEntity(
+data class MistakeEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
     val sessionId: Long,
-    val exerciseName: String,
-    val bpm: Int? = null,
-    val vowelClarity: Int? = null,
-    val consonantClarity: Int? = null,
-    val resonance: Int? = null,
-    val weakSounds: String = "", // KanaRow.name のカンマ区切り
-    val memo: String = ""
+    val word: String,
+    val correctAccentCode: Int,
+    val wrongAccentCode: Int,
+    val memo: String = "",
+    val createdAt: Long // epoch millis
 )
