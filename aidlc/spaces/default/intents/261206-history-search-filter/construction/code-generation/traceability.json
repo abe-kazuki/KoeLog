@@ -1,0 +1,27 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1","FR1.2","FR1.3","FR1.4","FR2.1","FR2.2","FR2.3","FR2.4","FR2.5","FR3.1","FR3.2","FR3.3","FR3.4","FR3.5","FR4.1","FR4.2","NFR1","NFR2","NFR3","NFR4"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/dao/PracticeSessionDao.kt" },
+    { "id": "FR1.2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/dao/PracticeSessionDao.kt" },
+    { "id": "FR1.3", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/data/repository/PracticeSessionRepositoryImplTest.kt" },
+    { "id": "FR1.4", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/model/SessionFilter.kt" },
+    { "id": "FR2.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/history/HistoryScreen.kt" },
+    { "id": "FR2.2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/model/AccentGroup.kt" },
+    { "id": "FR2.3", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/dao/PracticeSessionDao.kt" },
+    { "id": "FR2.4", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/history/HistoryViewModel.kt" },
+    { "id": "FR2.5", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/data/repository/PracticeSessionRepositoryImplTest.kt" },
+    { "id": "FR3.1", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/history/HistoryViewModelTest.kt" },
+    { "id": "FR3.2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/dao/PracticeSessionDao.kt" },
+    { "id": "FR3.3", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/history/HistoryScreen.kt" },
+    { "id": "FR3.4", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/ui/history/HistoryViewModel.kt" },
+    { "id": "FR3.5", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/repository/PracticeSessionRepositoryImpl.kt" },
+    { "id": "FR4.1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/model/LikeEscape.kt" },
+    { "id": "FR4.2", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/data/model/LikeEscapeTest.kt" },
+    { "id": "NFR1", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/dao/PracticeSessionDao.kt" },
+    { "id": "NFR2", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/local/KoeLogDatabase.kt" },
+    { "id": "NFR3", "status": "OK", "target": "app/src/test/java/com/abekazuki/koelog/ui/history/HistoryViewModelTest.kt" },
+    { "id": "NFR4", "status": "OK", "target": "app/src/main/java/com/abekazuki/koelog/data/repository/PracticeSessionRepositoryImpl.kt" }
+  ],
+  "reverse": []
+}
