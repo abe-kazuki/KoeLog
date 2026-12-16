@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.feature.record.model
 
 data class ExercisePreset(
     val name: String,

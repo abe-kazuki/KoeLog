@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.feature.analytics.model
 
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession

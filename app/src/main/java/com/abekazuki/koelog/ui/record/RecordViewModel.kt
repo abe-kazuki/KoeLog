@@ -6,7 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession
-import com.abekazuki.koelog.data.model.defaultExercisePresets
+import com.abekazuki.koelog.feature.record.model.defaultExercisePresets
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import com.abekazuki.koelog.core.data.SessionNotFoundException
 import kotlinx.coroutines.CancellationException

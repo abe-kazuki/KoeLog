@@ -34,7 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.abekazuki.koelog.data.model.SessionSummary
+import com.abekazuki.koelog.feature.history.model.SessionSummary
 import com.abekazuki.koelog.ui.components.ratingsLabel
 import com.abekazuki.koelog.ui.components.weakSoundsLabel
 import java.time.format.DateTimeFormatter

@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.export
+package com.abekazuki.koelog.feature.analytics.data.export
 
 /**
  * CSV の文字列をファイルに書き、共有用の URI を返す。

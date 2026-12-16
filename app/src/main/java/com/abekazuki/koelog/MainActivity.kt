@@ -28,7 +28,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.abekazuki.koelog.data.export.CsvFileExporter
+import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import com.abekazuki.koelog.ui.analytics.AnalyticsScreen
 import com.abekazuki.koelog.ui.analytics.AnalyticsViewModel

@@ -1,11 +1,11 @@
 package com.abekazuki.koelog.ui.analytics
 
 import android.app.Application
-import com.abekazuki.koelog.data.export.CsvFileExporter
+import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter
 import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.BpmHistoryPoint
 import com.abekazuki.koelog.core.model.KanaRow
-import com.abekazuki.koelog.data.model.PracticeLogCsv
+import com.abekazuki.koelog.feature.analytics.model.PracticeLogCsv
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.model.SessionFilter

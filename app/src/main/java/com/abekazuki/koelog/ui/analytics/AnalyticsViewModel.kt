@@ -3,12 +3,12 @@ package com.abekazuki.koelog.ui.analytics
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.abekazuki.koelog.data.export.CsvFileExporter
+import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter
 import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.BpmHistoryPoint
 import com.abekazuki.koelog.core.model.KanaRow
-import com.abekazuki.koelog.data.model.PracticeLogCsv
-import com.abekazuki.koelog.data.model.PracticeStats
+import com.abekazuki.koelog.feature.analytics.model.PracticeLogCsv
+import com.abekazuki.koelog.feature.analytics.model.PracticeStats
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.CancellationException

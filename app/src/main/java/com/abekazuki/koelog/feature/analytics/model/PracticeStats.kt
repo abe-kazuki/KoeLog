@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.feature.analytics.model
 
 import java.time.DayOfWeek
 import java.time.LocalDate

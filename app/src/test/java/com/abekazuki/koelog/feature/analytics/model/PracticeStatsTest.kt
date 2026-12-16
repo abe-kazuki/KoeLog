@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.data.model
+package com.abekazuki.koelog.feature.analytics.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
