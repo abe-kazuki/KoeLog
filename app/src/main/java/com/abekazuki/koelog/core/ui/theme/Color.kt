@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.theme
+package com.abekazuki.koelog.core.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

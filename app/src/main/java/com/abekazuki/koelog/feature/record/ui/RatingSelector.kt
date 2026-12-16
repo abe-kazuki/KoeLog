@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.components
+package com.abekazuki.koelog.feature.record.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement

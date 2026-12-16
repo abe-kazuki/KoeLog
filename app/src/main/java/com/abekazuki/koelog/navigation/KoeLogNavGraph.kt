@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.navigation
+package com.abekazuki.koelog.navigation
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add

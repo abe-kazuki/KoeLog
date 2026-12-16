@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.components
+package com.abekazuki.koelog.core.ui.components
 
 import com.abekazuki.koelog.core.model.DrillRecord
 

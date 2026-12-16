@@ -36,11 +36,11 @@ import com.abekazuki.koelog.ui.history.HistoryScreen
 import com.abekazuki.koelog.ui.history.HistoryViewModel
 import com.abekazuki.koelog.ui.history.SessionDetailScreen
 import com.abekazuki.koelog.ui.history.SessionDetailViewModel
-import com.abekazuki.koelog.ui.navigation.KoeLogDestination
+import com.abekazuki.koelog.navigation.KoeLogDestination
 import com.abekazuki.koelog.ui.record.RecordScreen
 import com.abekazuki.koelog.ui.record.RecordViewModel
 import com.abekazuki.koelog.ui.record.SessionEditScreen
-import com.abekazuki.koelog.ui.theme.KoeLogTheme
+import com.abekazuki.koelog.core.ui.theme.KoeLogTheme
 import kotlinx.coroutines.launch
 
 private const val SESSION_DETAIL_ROUTE = "session_detail/{sessionId}"

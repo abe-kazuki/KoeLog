@@ -1,4 +1,4 @@
-package com.abekazuki.koelog.ui.components
+package com.abekazuki.koelog.feature.history.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.ui.components.summary
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 

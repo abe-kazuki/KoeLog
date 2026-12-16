@@ -2,7 +2,7 @@ package com.abekazuki.koelog.ui.history
 
 import androidx.compose.runtime.Composable
 import com.abekazuki.koelog.core.model.PracticeSession
-import com.abekazuki.koelog.ui.components.ConfirmDialog
+import com.abekazuki.koelog.core.ui.components.ConfirmDialog
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 

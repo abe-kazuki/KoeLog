@@ -50,9 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.abekazuki.koelog.core.model.KanaRow
-import com.abekazuki.koelog.ui.components.AccentTypeSelector
-import com.abekazuki.koelog.ui.components.RatingSelector
-import com.abekazuki.koelog.ui.components.summary
+import com.abekazuki.koelog.feature.record.ui.AccentTypeSelector
+import com.abekazuki.koelog.feature.record.ui.RatingSelector
+import com.abekazuki.koelog.core.ui.components.summary
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneOffset
