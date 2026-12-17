@@ -19,8 +19,8 @@ app/src/main/java/com/abekazuki/koelog/
 ├── KoeLogApplication.kt          # Application（DB・Repository・CSV書き出しの生成）
 ├── MainActivity.kt                # Single Activity + NavHost + BottomNavigation
 │
-├── data/                           # データ層
-│   ├── model/
+├── core/                           # 2つ以上の feature で使うもの（feature を import しない）
+│   ├── model/                      # 共有のドメインモデル
 │   │   ├── AccentType.kt          # アクセント型の定義（enum）
 │   │   ├── AccentGroup.kt         # 履歴の絞り込み用のアクセント型の4分類（平板/頭高/中高(2〜5型)/尾高）
 │   │   ├── SessionFilter.kt       # 履歴の絞り込み条件（検索語・アクセント型・期間。すべてAND）
@@ -28,18 +28,11 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── KanaRow.kt             # 崩れた音を記録するための「行」の定義（enum）
 │   │   ├── Mistake.kt             # アクセント間違い（セッションに従属）
 │   │   ├── DrillRecord.kt         # 滑舌の種目記録（BPM・5段階評価・崩れた音。セッションに従属）
-│   │   ├── ExercisePreset.kt      # 定番種目（アメンボ・外郎売など）と基準テキスト
 │   │   ├── BpmHistoryPoint.kt     # 分析画面向けのBPM推移1点分
 │   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
-│   │   ├── PracticeStats.kt       # 練習の継続指標（連続日数・最長記録・今週/今月の練習日数）の計算
-│   │   ├── SessionSummary.kt      # 履歴詳細向けの1セッション分のまとめ（種目数・アクセント間違い数）の計算
 │   │   ├── SessionChanges.kt      # 記録の編集前と編集後の差分（追加・更新・削除する子）の計算
-│   │   ├── PracticeLogCsv.kt      # 練習記録を14列・1件1行の明細CSVの文字列にする純粋関数とファイル名
 │   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
-│   ├── export/
-│   │   ├── CsvFileExporter.kt     # CSVをファイルに書き、共有用のURIを文字列で返す（interface）
-│   │   └── AndroidCsvFileExporter.kt # キャッシュの exports/ に書き、前のCSVを消して、FileProvider の content:// URI を返す
-│   ├── local/
+│   ├── database/
 │   │   ├── KoeLogDatabase.kt      # Room Database
 │   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records）
 │   │   ├── Converters.kt          # LocalDate用のTypeConverter
@@ -53,39 +46,57 @@ app/src/main/java/com/abekazuki/koelog/
 │   │       ├── PracticeSessionDao.kt # 一覧・条件をまとめた絞り込み（検索語・アクセント型・期間）・ID取得（すべてRelation付き）・列を指定した更新・練習した日付の取得
 │   │       ├── DrillRecordDao.kt     # 挿入・列を指定した更新・削除・BPM推移/種目別の自己ベスト/評価推移/崩れた音/過去の種目名のクエリ
 │   │       └── MistakeDao.kt         # 挿入・列を指定した更新・削除・アクセント/単語別の集計クエリ
-│   └── repository/
-│       ├── PracticeSessionRepository.kt
-│       ├── SessionNotFoundException.kt # 更新しようとした記録がすでに無いことを表す
-│       └── PracticeSessionRepositoryImpl.kt # Entity ↔ Domain の変換とトランザクションを担当
+│   ├── data/                       # Repository
+│   │   ├── PracticeSessionRepository.kt
+│   │   ├── SessionNotFoundException.kt # 更新しようとした記録がすでに無いことを表す
+│   │   └── PracticeSessionRepositoryImpl.kt # Entity ↔ Domain の変換とトランザクションを担当
+│   └── ui/
+│       ├── theme/                  # Material3 テーマ定義
+│       │   ├── Color.kt
+│       │   └── Theme.kt
+│       └── components/             # 2つ以上の画面で使う共通コンポーネント
+│           ├── ConfirmDialog.kt    # 削除・破棄の前の確認
+│           └── DrillRecordText.kt  # 種目記録の表示用文字列（評価・崩れた音・要約）
 │
-└── ui/                             # UI層
-    ├── theme/                      # Material3 テーマ定義
-    ├── navigation/                 # BottomNav の定義（destination enum）
-    ├── components/                 # 画面横断の共通コンポーネント
-    │   ├── AccentTypeSelector.kt   # アクセント型ドロップダウン
-    │   ├── RatingSelector.kt       # 1〜5の5段階評価セレクタ
-    │   ├── ConfirmDialog.kt       # 削除・破棄の前の確認
-    │   ├── DrillRecordText.kt      # 種目記録の表示用文字列（評価・崩れた音・要約）
-    │   └── PracticeSessionCard.kt  # セッション記録カード（履歴一覧用）
-    ├── record/                     # 記録画面（セッションの作成・編集）
-    │   ├── RecordScreen.kt        # 新規記録
-    │   ├── SessionEditScreen.kt   # 保存済みの記録の編集（破棄の確認）
-    │   ├── SessionForm.kt         # 入力欄（新規と編集で共用）
-    │   ├── RecordUiState.kt       # 入力の状態と判定（書きかけ・変更の有無・入力のチェック）の純粋関数
-    │   └── RecordViewModel.kt
-    ├── history/                    # 履歴画面
-    │   ├── HistoryScreen.kt        # 検索バー・期間フィルタ・アクセント型チップ付きセッション一覧、スワイプ削除（確認あり）
-    │   ├── HistoryViewModel.kt
-    │   ├── DeleteSessionDialog.kt # 記録の削除の確認（詳細と一覧のスワイプで共用）
-    │   ├── HistoryPeriod.kt        # 期間フィルタ（すべて/今週/今月）と基準日からの日付範囲の計算
-    │   ├── SessionDetailScreen.kt  # セッション詳細（種目数・アクセント間違い数のまとめ、全文表示・編集・削除）
-    │   └── SessionDetailViewModel.kt
-    └── analytics/                  # 分析画面
-        ├── AnalyticsScreen.kt      # 練習の継続・アクセント型別ミス数・よく間違える単語・BPM推移（種目別の自己ベスト付き）・滑舌の評価推移・崩れやすい音、CSVで書き出すボタン（書き出し中・記録なし・失敗の表示）
-        ├── AnalyticsViewModel.kt   # 分析の集計に加え、CSVの書き出し（exportState）
-        ├── ExportState.kt          # CSV書き出しの状態と結果（Ready / NoRecords / Failed）
-        ├── ShareIntent.kt          # 書き出したCSVを共有シートで送るIntent
-        └── RatingLineChart.kt      # 評価推移の折れ線グラフ（Canvas描画）
+├── feature/                        # 画面ごとの機能（feature 同士は import しない）
+│   ├── record/                     # 記録画面（セッションの作成・編集）
+│   │   ├── model/
+│   │   │   └── ExercisePreset.kt  # 定番種目（アメンボ・外郎売など）と基準テキスト
+│   │   └── ui/
+│   │       ├── RecordScreen.kt    # 新規記録
+│   │       ├── SessionEditScreen.kt # 保存済みの記録の編集（破棄の確認）
+│   │       ├── SessionForm.kt     # 入力欄（新規と編集で共用）
+│   │       ├── AccentTypeSelector.kt # アクセント型ドロップダウン
+│   │       ├── RatingSelector.kt  # 1〜5の5段階評価セレクタ
+│   │       ├── RecordUiState.kt   # 入力の状態と判定（書きかけ・変更の有無・入力のチェック）の純粋関数
+│   │       └── RecordViewModel.kt
+│   ├── history/                    # 履歴画面
+│   │   ├── model/
+│   │   │   └── SessionSummary.kt  # 履歴詳細向けの1セッション分のまとめ（種目数・アクセント間違い数）の計算
+│   │   └── ui/
+│   │       ├── HistoryScreen.kt    # 検索バー・期間フィルタ・アクセント型チップ付きセッション一覧、スワイプ削除（確認あり）
+│   │       ├── HistoryViewModel.kt
+│   │       ├── PracticeSessionCard.kt # セッション記録カード（履歴一覧用）
+│   │       ├── DeleteSessionDialog.kt # 記録の削除の確認（詳細と一覧のスワイプで共用）
+│   │       ├── HistoryPeriod.kt    # 期間フィルタ（すべて/今週/今月）と基準日からの日付範囲の計算
+│   │       ├── SessionDetailScreen.kt # セッション詳細（種目数・アクセント間違い数のまとめ、全文表示・編集・削除）
+│   │       └── SessionDetailViewModel.kt
+│   └── analytics/                  # 分析画面
+│       ├── model/
+│       │   ├── PracticeStats.kt   # 練習の継続指標（連続日数・最長記録・今週/今月の練習日数）の計算
+│       │   └── PracticeLogCsv.kt  # 練習記録を14列・1件1行の明細CSVの文字列にする純粋関数とファイル名
+│       ├── data/export/
+│       │   ├── CsvFileExporter.kt # CSVをファイルに書き、共有用のURIを文字列で返す（interface）
+│       │   └── AndroidCsvFileExporter.kt # キャッシュの exports/ に書き、前のCSVを消して、FileProvider の content:// URI を返す
+│       └── ui/
+│           ├── AnalyticsScreen.kt  # 練習の継続・アクセント型別ミス数・よく間違える単語・BPM推移（種目別の自己ベスト付き）・滑舌の評価推移・崩れやすい音、CSVで書き出すボタン（書き出し中・記録なし・失敗の表示）
+│           ├── AnalyticsViewModel.kt # 分析の集計に加え、CSVの書き出し（exportState）
+│           ├── ExportState.kt      # CSV書き出しの状態と結果（Ready / NoRecords / Failed）
+│           ├── ShareIntent.kt      # 書き出したCSVを共有シートで送るIntent
+│           └── RatingLineChart.kt  # 評価推移の折れ線グラフ（Canvas描画）
+│
+└── navigation/                     # BottomNav の定義（destination enum）。どの feature も import してよい
+    └── KoeLogNavGraph.kt
 
 app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャッシュの exports/ だけ
 ```
@@ -101,7 +112,7 @@ app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャ�
 - **Repository**: `Entity ↔ Domain Model` の変換を担当。UI層はRoomを意識しない。セッション保存は`database.withTransaction`で1トランザクションにまとめる
 - **ViewModel**: `StateFlow` で状態を公開。`SharedFlow` でワンショットイベント（Snackbar等）を通知
 - **履歴の絞り込み**: `HistoryViewModel` が検索語・期間・アクセント型を `SessionFilter` にまとめ、Repository の `getFilteredSessions()` → DAO の `getFilteredWithDetails()` の1本のクエリで取得する。検索語のエスケープ（`LikeEscape`）はRepositoryで行う
-- **CSV書き出し**: `AnalyticsViewModel` → `CsvFileExporter`（`data/export`）。Exporter はファイルを書いて共有用の URI を返すだけで、DB には触れない。記録は Repository の `getAllSessions()` から読む
+- **CSV書き出し**: `AnalyticsViewModel` → `CsvFileExporter`（`feature/analytics/data/export`）。Exporter はファイルを書いて共有用の URI を返すだけで、DB には触れない。記録は Repository の `getAllSessions()` から読む
 
 ### 設計判断
 
@@ -113,11 +124,11 @@ app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャ�
 | 種目名の候補は「定番プリセット + 過去に入力した種目名」 | 管理画面を作らずに自作種目も候補に出せる。`ExercisePreset.referenceText`は将来の音声解析（認識結果との比較）用 |
 | Entity と Domain Model を分離 | UI層がDB構造に依存しない。`weakSounds`のように保存形式（文字列）とドメイン型（`List<KanaRow>`）を変換できる |
 | DIはHiltではなく手動 | v1の規模では過剰。Applicationクラスでシングルトン生成 |
-| 画面単位でパッケージ分割 | Screen + ViewModel が1:1対応で見通しが良い |
+| Feature 単位でパッケージ分割（`feature/<画面>/` に model・ui・data、共有は `core/`、画面遷移は `navigation/`）。feature 同士・`core` → `feature` は import しない | 1つの画面に関わるものが1か所にまとまる。2つ以上の feature で使うものだけ `core/` に置き、依存の向きを一方向にする。Screen + ViewModel は1:1対応で同じ `ui` パッケージに置く |
 | 集計・検索クエリはDAOで実行 | 全件取得してKotlinで集計するより効率的 |
 | 練習の連続日数はKotlin側（`PracticeStats`）で計算 | 連続判定はSQLだと複雑になる。DAOは練習した日付の一覧だけを返し、計算は純粋関数にしてユニットテストできるようにした |
 | 連続記録は「今日未練習でも昨日まで続いていれば継続中」、日数はセッション数ではなく練習した日の数 | 朝の時点で記録が0に見えると続ける意欲が下がるため。1日に複数セッションあっても1日と数える |
-| 分析画面の「今週」「今月」の練習日数は今日までを数える。週は月曜始まり | 週の区切りは履歴画面の期間フィルタに揃えた。「練習の継続」は実際にやった日を数える指標なので、DatePickerで先の日付を選んだ記録は含めない（履歴の期間フィルタは記録を見返す用途なので週・月の全体を対象にする）。`data/model`から`ui/history`の`HistoryPeriod`に依存しないよう、週の開始日は`PracticeStats`内で計算する |
+| 分析画面の「今週」「今月」の練習日数は今日までを数える。週は月曜始まり | 週の区切りは履歴画面の期間フィルタに揃えた。「練習の継続」は実際にやった日を数える指標なので、DatePickerで先の日付を選んだ記録は含めない（履歴の期間フィルタは記録を見返す用途なので週・月の全体を対象にする）。`feature/analytics`から`feature/history`の`HistoryPeriod`に依存しないよう（feature 同士は import しない）、週の開始日は`PracticeStats`内で計算する |
 | セッション保存はRepository層でトランザクション化 | セッション本体・種目記録・間違いの3テーブルへの挿入を原子的に行うため |
 | 記録の入力の判定（書きかけ・変更の有無・入力のチェック）と1件の反映は`RecordUiState`の純粋関数で行う | 条件の組み合わせが多く、画面を動かさずにユニットテストで確かめるため。できない操作は状態を変えずに理由（`InputResult.Rejected`）を返す |
 | `RecordViewModel`は新規と編集で共用する（`editSessionId`がnullなら新規） | 入力を更新する関数が約20個あり新規と編集で同じで、違うのは最初の読み込みと保存だけのため。「Screen + ViewModelが1:1」の例外。編集する記録は、入力中の内容が上書きされないよう一度だけ読む |
@@ -134,7 +145,7 @@ app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャ�
 | 履歴の取得は、条件（検索語・期間など）を`SessionFilter`にまとめ、DAOの1本のクエリ（`getFilteredWithDetails`）で絞り込む。指定の無い条件はSQLの`:x IS NULL OR …`で外す | 条件ごとの組み合わせでメソッドを分けると、条件が1つ増えるたびにDAOとRepositoryのメソッドが倍に増える（検索語×期間で4本、アクセント型を足すと8本）。並び（日付の新しい順、同じ日なら作成日時の新しい順）と`Flow`による自動更新は今までと同じ |
 | 検索語はメモ（`warmupMemo`・`readingMemo`）に加えてアクセント間違いの単語（`mistakes.word`）にも部分一致で当て、単語は`EXISTS`で判定する | 間違えた単語からその日の練習を探せるようにするため。`JOIN`だと当たった単語の数だけ同じセッションが並ぶので、`EXISTS`で1回だけにする。空白だけの検索語は絞り込まず、前後の空白は削らずにそのまま検索する |
 | 検索語の`%`・`_`は文字として扱う（`LikeEscape.escape()`で`\`を前に付け、SQLは`ESCAPE '\'`） | 「50%」や「_」で検索したときにワイルドカードとして働き、関係ない記録まで当たるのを防ぐため。エスケープ文字の`\`自体も先にエスケープし、`\`を含む語も文字として検索できる。エスケープはRepositoryで行い、DAOはエスケープ済みの語を受け取る |
-| 履歴のアクセント型の絞り込みは、正しいアクセント型（`correctAccentCode`）で判定し、平板型・頭高型・中高型（2〜5型をまとめる）・尾高型の4分類から1つだけ選ぶ。検索語・期間とはANDで、間違いのどれか1つが当たればそのセッションを出す（`EXISTS`） | 正しい型で判定するのは、分析画面の「アクセント型別ミス数」と同じ基準にそろえるため。中高型の2〜5型を個別に選ぶことと、複数選択は今回は入れない（同じチップをもう一度押すと解除）。検索語とアクセント型はセッション単位で別々に判定する（検索語はメモにも当たるので、「同じ間違いの行で両方を満たす」とするとメモで当たったときの意味が決まらないため。期間との組み合わせと同じ考え方）。分類は`AccentGroup`（`data/model`）に置き、DBのコードへの変換はRepositoryだけで行うので、UIとViewModelは型コードを扱わない |
+| 履歴のアクセント型の絞り込みは、正しいアクセント型（`correctAccentCode`）で判定し、平板型・頭高型・中高型（2〜5型をまとめる）・尾高型の4分類から1つだけ選ぶ。検索語・期間とはANDで、間違いのどれか1つが当たればそのセッションを出す（`EXISTS`） | 正しい型で判定するのは、分析画面の「アクセント型別ミス数」と同じ基準にそろえるため。中高型の2〜5型を個別に選ぶことと、複数選択は今回は入れない（同じチップをもう一度押すと解除）。検索語とアクセント型はセッション単位で別々に判定する（検索語はメモにも当たるので、「同じ間違いの行で両方を満たす」とするとメモで当たったときの意味が決まらないため。期間との組み合わせと同じ考え方）。分類は`AccentGroup`（`core/model`）に置き、DBのコードへの変換はRepositoryだけで行うので、UIとViewModelは型コードを扱わない |
 | 履歴詳細のまとめ（種目数・アクセント間違い数）は開いているセッションだけを数え、種目数は種目記録の件数 | 画面の下に並ぶカードの数と一致させるため。同じ日付の別セッションは合算せず、同じ種目を2回記録したら2と数える（練習量を表したいので種目名の重複は除かない）。セッションは記録を全件持っているので、DAOは変えずに`SessionSummary.from()`（純粋関数）で数える |
 | DBに触る処理は、Robolectricで本物のRoom（メモリ上のDB）を使ってユニットテストする | UPDATE文・トランザクションの取り消し・外部キーは、偽のDAOでは確かめられないため。エミュレータが要らず、PR作成前のHookでも毎回動く |
 | DatePickerの日付はUTC 0時のミリ秒で受け渡す | Material3のDatePickerの仕様。システムタイムゾーンで変換すると日本では初期選択が1日ずれる |
