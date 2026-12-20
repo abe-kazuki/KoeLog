@@ -133,7 +133,7 @@ fun HistoryScreen(
             ) {
                 Text(
                     text = when {
-                        query.isNotBlank() || accentGroup != null || recordKind != null ->"見つかりませんでした"
+                        query.isNotBlank() || accentGroup != null || recordKind != null -> "見つかりませんでした"
                         period != HistoryPeriod.ALL -> "この期間の記録はありません"
                         else -> "まだ記録がありません"
                     },

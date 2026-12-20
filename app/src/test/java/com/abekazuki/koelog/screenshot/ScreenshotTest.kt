@@ -1,10 +1,10 @@
 package com.abekazuki.koelog.screenshot
 
 import android.os.Looper
-import com.abekazuki.koelog.core.model.RecordKind
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.ui.theme.KoeLogTheme
 import com.abekazuki.koelog.feature.analytics.data.export.CsvFileExporter
 import com.abekazuki.koelog.feature.analytics.ui.AnalyticsScreen
