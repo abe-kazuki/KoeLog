@@ -14,6 +14,8 @@ import com.abekazuki.koelog.feature.history.ui.SessionDetailScreen
 import com.abekazuki.koelog.feature.history.ui.SessionDetailViewModel
 import com.abekazuki.koelog.feature.record.ui.RecordScreen
 import com.abekazuki.koelog.feature.record.ui.RecordViewModel
+import com.dropbox.differ.SimpleImageComparator
+import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import kotlinx.coroutines.Dispatchers
 import org.junit.Rule
@@ -41,6 +43,17 @@ class ScreenshotTest {
 
     private val today = { ScreenshotData.today }
 
+    /**
+     * Mac と Linux（CI）で、曲線や斜めの線の縁（アンチエイリアス）がわずかに違う。
+     * 「違うピクセルを全体の何%まで許す」だと1文字の変更（全体の約0.06%）まで見逃すので、
+     * 1ピクセルのずれ（hShift・vShift）と、わずかな色の差（maxDistance）だけを許す。
+     */
+    private val options = RoborazziOptions(
+        compareOptions = RoborazziOptions.CompareOptions(
+            imageComparator = SimpleImageComparator(maxDistance = 0.05f, hShift = 1, vShift = 1)
+        )
+    )
+
     private val noExport = object : CsvFileExporter {
         override suspend fun export(csv: String, fileName: String): String = error("スクショでは書き出さない")
     }
@@ -49,7 +62,7 @@ class ScreenshotTest {
     private fun capture(name: String) {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
         compose.waitForIdle()
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png")
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = options)
     }
 
     @Test
