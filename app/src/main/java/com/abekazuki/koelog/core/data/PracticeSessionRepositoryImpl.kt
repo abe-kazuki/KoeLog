@@ -5,9 +5,11 @@ import com.abekazuki.koelog.core.database.KoeLogDatabase
 import com.abekazuki.koelog.core.database.dao.DrillRecordDao
 import com.abekazuki.koelog.core.database.dao.MistakeDao
 import com.abekazuki.koelog.core.database.dao.PracticeSessionDao
+import com.abekazuki.koelog.core.database.dao.VoiceRecordDao
 import com.abekazuki.koelog.core.database.entity.DrillRecordEntity
 import com.abekazuki.koelog.core.database.entity.MistakeEntity
 import com.abekazuki.koelog.core.database.entity.PracticeSessionEntity
+import com.abekazuki.koelog.core.database.entity.VoiceRecordEntity
 import com.abekazuki.koelog.core.database.relation.PracticeSessionWithDetails
 import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.BpmHistoryPoint
@@ -20,6 +22,8 @@ import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.model.SessionChanges
 import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.model.VoiceRecord
+import com.abekazuki.koelog.core.model.VoiceSecondsHistoryPoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Instant
@@ -31,7 +35,9 @@ class PracticeSessionRepositoryImpl(
     private val database: KoeLogDatabase,
     private val sessionDao: PracticeSessionDao,
     private val drillDao: DrillRecordDao,
-    private val mistakeDao: MistakeDao
+    private val mistakeDao: MistakeDao,
+    // 後から足した DAO。既定値で、既存の組み立て（テストを含む）を変えずに済ませる
+    private val voiceDao: VoiceRecordDao = database.voiceRecordDao()
 ) : PracticeSessionRepository {
 
     override fun getAllSessions(): Flow<List<PracticeSession>> =
@@ -59,6 +65,9 @@ class PracticeSessionRepositoryImpl(
             if (session.mistakes.isNotEmpty()) {
                 mistakeDao.insertAll(session.mistakes.map { it.toEntity(sessionId) })
             }
+            if (session.voiceRecords.isNotEmpty()) {
+                voiceDao.insertAll(session.voiceRecords.map { it.toEntity(sessionId) })
+            }
         }
     }
 
@@ -77,6 +86,30 @@ class PracticeSessionRepositoryImpl(
             check(updated == 1) { "記録を更新できなかった: ${session.id}" }
             applyDrillRecordChanges(session.id, changes.drillRecords)
             applyMistakeChanges(session.id, changes.mistakes)
+            applyVoiceRecordChanges(session.id, changes.voiceRecords)
+        }
+    }
+
+    private suspend fun applyVoiceRecordChanges(sessionId: Long, changes: ItemChanges<VoiceRecord>) {
+        if (changes.toDeleteIds.isNotEmpty()) {
+            val deleted = voiceDao.deleteByIds(sessionId, changes.toDeleteIds)
+            check(deleted == changes.toDeleteIds.size) { "発声の記録を削除できなかった: ${changes.toDeleteIds}" }
+        }
+        changes.toUpdate.map { it.toEntity(sessionId) }.forEach { entity ->
+            val updated = voiceDao.updateContent(
+                sessionId = sessionId,
+                id = entity.id,
+                exerciseName = entity.exerciseName,
+                seconds = entity.seconds,
+                breathSupport = entity.breathSupport,
+                volume = entity.volume,
+                pitchStability = entity.pitchStability,
+                memo = entity.memo
+            )
+            check(updated == 1) { "発声の記録を更新できなかった: ${entity.id}" }
+        }
+        if (changes.toInsert.isNotEmpty()) {
+            voiceDao.insertAll(changes.toInsert.map { it.toEntity(sessionId) })
         }
     }
 
@@ -174,6 +207,11 @@ class PracticeSessionRepositoryImpl(
 
     override fun getPracticeDates(): Flow<List<LocalDate>> = sessionDao.getPracticeDates()
 
+    override fun getVoiceSecondsHistory(): Flow<List<VoiceSecondsHistoryPoint>> =
+        voiceDao.getSecondsHistory().map { rows ->
+            rows.map { VoiceSecondsHistoryPoint(exerciseName = it.exerciseName, seconds = it.seconds, date = it.date) }
+        }
+
     private fun PracticeSessionWithDetails.toDomain(): PracticeSession = PracticeSession(
         id = session.id,
         date = session.date,
@@ -185,7 +223,29 @@ class PracticeSessionRepositoryImpl(
         createdAt = LocalDateTime.ofInstant(
             Instant.ofEpochMilli(session.createdAt),
             ZoneId.systemDefault()
-        )
+        ),
+        voiceRecords = voiceRecords.sortedBy { it.id }.map { it.toDomain() }
+    )
+
+    private fun VoiceRecordEntity.toDomain(): VoiceRecord = VoiceRecord(
+        id = id,
+        exerciseName = exerciseName,
+        seconds = seconds,
+        breathSupport = breathSupport,
+        volume = volume,
+        pitchStability = pitchStability,
+        memo = memo
+    )
+
+    private fun VoiceRecord.toEntity(sessionId: Long): VoiceRecordEntity = VoiceRecordEntity(
+        id = id,
+        sessionId = sessionId,
+        exerciseName = exerciseName,
+        seconds = seconds,
+        breathSupport = breathSupport,
+        volume = volume,
+        pitchStability = pitchStability,
+        memo = memo
     )
 
     private fun PracticeSession.toEntity(): PracticeSessionEntity = PracticeSessionEntity(

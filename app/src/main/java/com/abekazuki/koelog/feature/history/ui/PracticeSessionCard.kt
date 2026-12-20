@@ -70,6 +70,18 @@ fun PracticeSessionCard(
                 }
             }
 
+            if (session.voiceRecords.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(session.voiceRecords.size) { index ->
+                        SuggestionChip(
+                            onClick = onClick,
+                            label = { Text(session.voiceRecords[index].summary()) }
+                        )
+                    }
+                }
+            }
+
             if (session.mistakes.isNotEmpty()) {
                 Spacer(modifier = Modifier.height(6.dp))
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

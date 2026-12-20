@@ -7,6 +7,7 @@ import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.feature.record.model.defaultExercisePresets
+import com.abekazuki.koelog.feature.record.model.voiceExercisePresets
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import com.abekazuki.koelog.core.data.SessionNotFoundException
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,9 @@ class RecordViewModel(
             SharingStarted.WhileSubscribed(5000),
             defaultExercisePresets.map { it.name }
         )
+
+    /** 発声の種目名の候補。滑舌の候補とは混ぜず、発声のプリセットだけを出す */
+    val voiceExerciseSuggestions: List<String> = voiceExercisePresets.map { it.name }
 
     init {
         if (editSessionId != null) {
@@ -179,6 +183,42 @@ class RecordViewModel(
 
     fun removeMistakeEntry(index: Int) {
         updateInput { it.removeMistake(index) }
+    }
+
+    fun updateVoiceNameInput(value: String) {
+        updateInput { it.copy(voiceNameInput = value) }
+    }
+
+    fun updateVoiceSecondsInput(value: String) {
+        updateInput { it.copy(voiceSecondsInput = value) }
+    }
+
+    fun updateVoiceBreath(value: Int?) {
+        updateInput { it.copy(voiceBreathInput = value) }
+    }
+
+    fun updateVoiceVolume(value: Int?) {
+        updateInput { it.copy(voiceVolumeInput = value) }
+    }
+
+    fun updateVoicePitch(value: Int?) {
+        updateInput { it.copy(voicePitchInput = value) }
+    }
+
+    fun updateVoiceMemoInput(value: String) {
+        updateInput { it.copy(voiceMemoInput = value) }
+    }
+
+    fun startEditVoice(index: Int) = applyInput { it.startEditVoice(index) }
+
+    fun clearVoiceInput() {
+        updateInput { it.clearVoiceInput() }
+    }
+
+    fun applyVoiceInput() = applyInput { it.applyVoiceInput() }
+
+    fun removeVoiceEntry(index: Int) {
+        updateInput { it.removeVoice(index) }
     }
 
     /** 入力の操作を状態に反映する。できないときは理由を知らせ、入力は残す */

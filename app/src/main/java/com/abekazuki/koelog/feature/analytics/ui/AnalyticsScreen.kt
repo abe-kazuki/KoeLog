@@ -87,6 +87,7 @@ fun AnalyticsScreen(
     val topWords by viewModel.topWords.collectAsState()
     val bpmHistory by viewModel.bpmHistory.collectAsState()
     val bestBpmByExercise by viewModel.bestBpmByExercise.collectAsState()
+    val voiceSecondsTrends by viewModel.voiceSecondsTrends.collectAsState()
     val ratingHistory by viewModel.ratingHistory.collectAsState()
     val weakSoundCounts by viewModel.weakSoundCounts.collectAsState()
     val practiceStats by viewModel.practiceStats.collectAsState()
@@ -97,7 +98,7 @@ fun AnalyticsScreen(
     val hasRatings = ratedDays.isNotEmpty()
 
     if (accentCounts.isEmpty() && topWords.isEmpty() && bpmHistory.isEmpty() &&
-        !hasRatings && weakSoundCounts.isEmpty() && practiceStats.totalDays == 0
+        voiceSecondsTrends.isEmpty() && !hasRatings && weakSoundCounts.isEmpty() && practiceStats.totalDays == 0
     ) {
         Box(
             modifier = modifier.fillMaxSize(),
@@ -251,6 +252,46 @@ fun AnalyticsScreen(
                         }
                         Text(
                             text = points.takeLast(6).joinToString(" → ") { "${it.bpm}" },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
+            // 発声は新しい記録の種類なので、秒数の記録がまだ無くても見出しと案内を出して入力できることを知らせる
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                text = "発声の秒数の推移",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            if (voiceSecondsTrends.isEmpty()) {
+                Text(
+                    text = "発声の記録で秒数を入れると、種目ごとの推移が表示されます",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                voiceSecondsTrends.forEach { trend ->
+                    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = trend.exerciseName,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Text(
+                                text = "最長 ${trend.bestSeconds}秒",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = trend.recentSeconds.joinToString(" → ") { "${it}秒" },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

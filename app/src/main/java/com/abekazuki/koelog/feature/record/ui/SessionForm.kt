@@ -82,6 +82,7 @@ fun SessionForm(
     var showDatePicker by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val drillSection = remember { BringIntoViewRequester() }
+    val voiceSection = remember { BringIntoViewRequester() }
     val mistakeSection = remember { BringIntoViewRequester() }
 
     if (showDatePicker) {
@@ -262,6 +263,112 @@ fun SessionForm(
                     label = { Text(entry.summary(), maxLines = 2) },
                     trailingIcon = {
                         IconButton(onClick = { viewModel.removeDrillEntry(index) }) {
+                            Icon(Icons.Default.Close, contentDescription = "削除", modifier = Modifier.width(16.dp))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 4.dp)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+        HorizontalDivider()
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "発声",
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.bringIntoViewRequester(voiceSection)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.voiceNameInput,
+            onValueChange = viewModel::updateVoiceNameInput,
+            label = { Text("種目名") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(viewModel.voiceExerciseSuggestions) { name ->
+                SuggestionChip(
+                    onClick = { viewModel.updateVoiceNameInput(name) },
+                    label = { Text(name) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.voiceSecondsInput,
+            onValueChange = viewModel::updateVoiceSecondsInput,
+            label = { Text("秒数（任意）") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        RatingSelector(
+            label = "息の支え",
+            value = state.voiceBreathInput,
+            onValueChange = viewModel::updateVoiceBreath
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        RatingSelector(
+            label = "声量",
+            value = state.voiceVolumeInput,
+            onValueChange = viewModel::updateVoiceVolume
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        RatingSelector(
+            label = "音程の安定",
+            value = state.voicePitchInput,
+            onValueChange = viewModel::updateVoicePitch
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedTextField(
+            value = state.voiceMemoInput,
+            onValueChange = viewModel::updateVoiceMemoInput,
+            label = { Text("発声メモ（任意）") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        InputActions(
+            applyLabel = if (state.editingVoiceIndex == null) "この発声を追加" else "この発声を更新",
+            isEditing = state.editingVoiceIndex != null,
+            hasPendingInput = state.hasPendingVoiceInput(),
+            onApply = viewModel::applyVoiceInput,
+            onClear = viewModel::clearVoiceInput
+        )
+
+        if (state.voiceEntries.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            EntriesHint()
+            state.voiceEntries.forEachIndexed { index, entry ->
+                InputChip(
+                    selected = index == state.editingVoiceIndex,
+                    onClick = {
+                        viewModel.startEditVoice(index)
+                        if (viewModel.uiState.value.editingVoiceIndex == index) {
+                            scope.launch { voiceSection.bringIntoView() }
+                        }
+                    },
+                    label = { Text(entry.summary(), maxLines = 2) },
+                    trailingIcon = {
+                        IconButton(onClick = { viewModel.removeVoiceEntry(index) }) {
                             Icon(Icons.Default.Close, contentDescription = "削除", modifier = Modifier.width(16.dp))
                         }
                     },

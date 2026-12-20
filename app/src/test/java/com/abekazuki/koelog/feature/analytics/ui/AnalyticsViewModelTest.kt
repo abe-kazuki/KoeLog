@@ -9,6 +9,7 @@ import com.abekazuki.koelog.feature.analytics.model.PracticeLogCsv
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.model.VoiceSecondsHistoryPoint
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -274,6 +275,7 @@ class AnalyticsViewModelTest {
         override fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>> = emptyFlow()
         override fun getExerciseNames(): Flow<List<String>> = emptyFlow()
         override fun getPracticeDates(): Flow<List<LocalDate>> = emptyFlow()
+        override fun getVoiceSecondsHistory(): Flow<List<VoiceSecondsHistoryPoint>> = emptyFlow()
     }
 
     /** 渡された CSV とファイル名を記録し、URI を返すか指定の例外を投げる */

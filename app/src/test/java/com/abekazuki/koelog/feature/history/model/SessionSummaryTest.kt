@@ -4,6 +4,7 @@ import com.abekazuki.koelog.core.model.AccentType
 import com.abekazuki.koelog.core.model.DrillRecord
 import com.abekazuki.koelog.core.model.Mistake
 import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.VoiceRecord
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.time.LocalDate
@@ -49,5 +50,30 @@ class SessionSummaryTest {
             )
         )
         assertEquals(2, SessionSummary.from(session).drillCount)
+    }
+
+    @Test
+    fun `発声の記録は種目数に含めず発声の件数として数える`() {
+        val session = PracticeSession(
+            date = date,
+            drillRecords = listOf(DrillRecord(exerciseName = "外郎売")),
+            voiceRecords = listOf(
+                VoiceRecord(exerciseName = "ロングトーン", seconds = 30),
+                VoiceRecord(exerciseName = "ロングトーン", seconds = 35),
+                VoiceRecord(exerciseName = "ハミング")
+            )
+        )
+        val summary = SessionSummary.from(session)
+        assertEquals(1, summary.drillCount)
+        assertEquals(3, summary.voiceCount)
+    }
+
+    @Test
+    fun `発声だけの記録は種目もアクセント間違いも0で発声だけを数える`() {
+        val session = PracticeSession(
+            date = date,
+            voiceRecords = listOf(VoiceRecord(exerciseName = "ロングトーン", seconds = 30))
+        )
+        assertEquals(SessionSummary(drillCount = 0, mistakeCount = 0, voiceCount = 1), SessionSummary.from(session))
     }
 }

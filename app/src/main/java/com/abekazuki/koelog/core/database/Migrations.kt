@@ -35,3 +35,26 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_drill_records_sessionId` ON `drill_records` (`sessionId`)")
     }
 }
+
+/** 発声の種目記録の表 voice_records を足す（既存の表には触らない） */
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `voice_records` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `sessionId` INTEGER NOT NULL,
+                `exerciseName` TEXT NOT NULL,
+                `seconds` INTEGER,
+                `breathSupport` INTEGER,
+                `volume` INTEGER,
+                `pitchStability` INTEGER,
+                `memo` TEXT NOT NULL,
+                FOREIGN KEY(`sessionId`) REFERENCES `practice_sessions`(`id`)
+                    ON UPDATE NO ACTION ON DELETE CASCADE
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_voice_records_sessionId` ON `voice_records` (`sessionId`)")
+    }
+}

@@ -166,8 +166,51 @@ fun SessionDetailScreen(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
-                if (current.mistakes.isNotEmpty()) {
+                if (current.voiceRecords.isNotEmpty()) {
                     if (hasMemo || current.drillRecords.isNotEmpty()) {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    Text(text = "発声", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    current.voiceRecords.forEach { record ->
+                        Card(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = record.exerciseName, style = MaterialTheme.typography.bodyMedium)
+                                    record.seconds?.let {
+                                        Text(
+                                            text = "${it}秒",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                record.ratingsLabel()?.let {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (record.memo.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = record.memo,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                if (current.mistakes.isNotEmpty()) {
+                    if (hasMemo || current.drillRecords.isNotEmpty() || current.voiceRecords.isNotEmpty()) {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
                     }
@@ -201,7 +244,7 @@ fun SessionDetailScreen(
     }
 }
 
-/** このセッションで記録した種目数とアクセント間違いの数（同じ日付の別セッションは含まない） */
+/** このセッションで記録した種目数・発声の数・アクセント間違いの数（同じ日付の別セッションは含まない） */
 @Composable
 private fun SessionSummaryRow(summary: SessionSummary) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -212,6 +255,7 @@ private fun SessionSummaryRow(summary: SessionSummary) {
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             SummaryItem(label = "種目", value = summary.drillCount)
+            SummaryItem(label = "発声", value = summary.voiceCount)
             SummaryItem(label = "アクセント間違い", value = summary.mistakeCount)
         }
     }
