@@ -9,6 +9,7 @@ import com.abekazuki.koelog.core.model.BpmHistoryPoint
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.feature.analytics.model.PracticeLogCsv
 import com.abekazuki.koelog.feature.analytics.model.PracticeStats
+import com.abekazuki.koelog.feature.analytics.model.VoiceSecondsTrend
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.CancellationException
@@ -53,6 +54,12 @@ class AnalyticsViewModel(
     val bestBpmByExercise: StateFlow<Map<String, Int>> =
         repository.getBestBpmByExercise()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** 発声の秒数の推移（種目別）。秒数を入れた発声の記録が無ければ空 */
+    val voiceSecondsTrends: StateFlow<List<VoiceSecondsTrend>> =
+        repository.getVoiceSecondsHistory()
+            .map { points -> VoiceSecondsTrend.from(points) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val ratingHistory: StateFlow<List<RatingHistoryPoint>> =
         repository.getRatingHistory()
