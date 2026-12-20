@@ -6,6 +6,7 @@ import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
 import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.model.VoiceSecondsHistoryPoint
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
@@ -32,4 +33,6 @@ interface PracticeSessionRepository {
     fun getWeakSoundCounts(): Flow<List<Pair<KanaRow, Int>>>
     fun getExerciseNames(): Flow<List<String>>
     fun getPracticeDates(): Flow<List<LocalDate>>
+    /** 秒数を入れた発声の記録。練習日の古い順、同じ日の中は追加した順 */
+    fun getVoiceSecondsHistory(): Flow<List<VoiceSecondsHistoryPoint>>
 }

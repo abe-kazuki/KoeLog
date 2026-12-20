@@ -10,5 +10,6 @@ data class PracticeSession(
     val readingMemo: String = "",
     val drillRecords: List<DrillRecord> = emptyList(),
     val mistakes: List<Mistake> = emptyList(),
-    val createdAt: LocalDateTime = LocalDateTime.now()
+    val createdAt: LocalDateTime = LocalDateTime.now(),
+    val voiceRecords: List<VoiceRecord> = emptyList()
 )

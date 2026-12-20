@@ -15,7 +15,8 @@ class KoeLogApplication : Application() {
             database = database,
             sessionDao = database.practiceSessionDao(),
             drillDao = database.drillRecordDao(),
-            mistakeDao = database.mistakeDao()
+            mistakeDao = database.mistakeDao(),
+            voiceDao = database.voiceRecordDao()
         )
     }
     val csvFileExporter: CsvFileExporter by lazy { AndroidCsvFileExporter(this) }

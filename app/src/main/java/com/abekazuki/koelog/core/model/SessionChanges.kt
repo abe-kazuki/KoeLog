@@ -1,6 +1,6 @@
 package com.abekazuki.koelog.core.model
 
-/** 子（種目記録・間違い）1種類分の差分。変わっていない子はどこにも入らない */
+/** 子（種目記録・間違い・発声の記録）1種類分の差分。変わっていない子はどこにも入らない */
 data class ItemChanges<T>(
     val toInsert: List<T>,
     val toUpdate: List<T>,
@@ -10,7 +10,9 @@ data class ItemChanges<T>(
 /** 記録の編集前と編集後の差分。DB には変わったものだけを反映する */
 data class SessionChanges(
     val drillRecords: ItemChanges<DrillRecord>,
-    val mistakes: ItemChanges<Mistake>
+    val mistakes: ItemChanges<Mistake>,
+    // 発声は後から足した子なので、既定値を「変化なし」にして既存の呼び出しを変えずに済ませる
+    val voiceRecords: ItemChanges<VoiceRecord> = ItemChanges(emptyList(), emptyList(), emptyList())
 ) {
     companion object {
         /**
@@ -32,6 +34,12 @@ data class SessionChanges(
                     idOf = { it.id },
                     // 作成日時は編集で変えないので、違っても更新の理由にしない
                     isSameContent = { old, new -> old.copy(createdAt = new.createdAt) == new }
+                ),
+                voiceRecords = itemChanges(
+                    before = before.voiceRecords,
+                    after = after.voiceRecords,
+                    idOf = { it.id },
+                    isSameContent = { old, new -> old == new }
                 )
             )
         }

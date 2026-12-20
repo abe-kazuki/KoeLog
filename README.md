@@ -31,8 +31,9 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── VoiceRecord.kt         # 発声の種目記録（持続秒数・息の支え/声量/音程の安定の5段階評価・メモ。セッションに従属）
 │   │   ├── BpmHistoryPoint.kt     # 分析画面向けのBPM推移1点分
 │   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
+│   │   ├── VoiceSecondsHistoryPoint.kt # 分析画面向けの発声の秒数推移1点分
 │   │   ├── SessionChanges.kt      # 記録の編集前と編集後の差分（追加・更新・削除する子）の計算
-│   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
+│   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・滑舌の種目記録・発声の記録・間違いをまとめて保持）
 │   ├── database/
 │   │   ├── KoeLogDatabase.kt      # Room Database
 │   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records、3→4: voice_records を追加）
@@ -43,7 +44,7 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   │   ├── VoiceRecordEntity.kt # 表 voice_records。sessionId外部キー（CASCADE削除）
 │   │   │   └── MistakeEntity.kt   # sessionId外部キー（CASCADE削除）
 │   │   ├── relation/
-│   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
+│   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違い+発声の記録のRoom Relation
 │   │   └── dao/
 │   │       ├── PracticeSessionDao.kt # 一覧・条件をまとめた絞り込み（検索語・アクセント型・期間）・ID取得（すべてRelation付き）・列を指定した更新・練習した日付の取得
 │   │       ├── DrillRecordDao.kt     # 挿入・列を指定した更新・削除・BPM推移/種目別の自己ベスト/評価推移/崩れた音/過去の種目名のクエリ
@@ -112,7 +113,7 @@ app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャ�
 ```
 
 - **DAO**: `Flow` を返すことでデータ変更時にUIが自動更新
-- **Repository**: `Entity ↔ Domain Model` の変換を担当。UI層はRoomを意識しない。セッション保存は`database.withTransaction`で1トランザクションにまとめる
+- **Repository**: `Entity ↔ Domain Model` の変換を担当。UI層はRoomを意識しない。セッション保存は`database.withTransaction`で1トランザクションにまとめる。発声の記録（`voice_records`）も滑舌の種目記録と同じく、保存で一緒に挿入し、更新では`SessionChanges`の差分だけを反映する
 - **ViewModel**: `StateFlow` で状態を公開。`SharedFlow` でワンショットイベント（Snackbar等）を通知
 - **履歴の絞り込み**: `HistoryViewModel` が検索語・期間・アクセント型を `SessionFilter` にまとめ、Repository の `getFilteredSessions()` → DAO の `getFilteredWithDetails()` の1本のクエリで取得する。検索語のエスケープ（`LikeEscape`）はRepositoryで行う
 - **CSV書き出し**: `AnalyticsViewModel` → `CsvFileExporter`（`feature/analytics/data/export`）。Exporter はファイルを書いて共有用の URI を返すだけで、DB には触れない。記録は Repository の `getAllSessions()` から読む
