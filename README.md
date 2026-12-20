@@ -28,23 +28,26 @@ app/src/main/java/com/abekazuki/koelog/
 │   │   ├── KanaRow.kt             # 崩れた音を記録するための「行」の定義（enum）
 │   │   ├── Mistake.kt             # アクセント間違い（セッションに従属）
 │   │   ├── DrillRecord.kt         # 滑舌の種目記録（BPM・5段階評価・崩れた音。セッションに従属）
+│   │   ├── VoiceRecord.kt         # 発声の種目記録（持続秒数・息の支え/声量/音程の安定の5段階評価・メモ。セッションに従属）
 │   │   ├── BpmHistoryPoint.kt     # 分析画面向けのBPM推移1点分
 │   │   ├── RatingHistoryPoint.kt  # 分析画面向けの日ごとの評価平均
 │   │   ├── SessionChanges.kt      # 記録の編集前と編集後の差分（追加・更新・削除する子）の計算
 │   │   └── PracticeSession.kt     # 練習セッション（日付・メモ・種目記録・間違いをまとめて保持）
 │   ├── database/
 │   │   ├── KoeLogDatabase.kt      # Room Database
-│   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records）
+│   │   ├── Migrations.kt          # スキーマ移行（2→3: bpm_records → drill_records、3→4: voice_records を追加）
 │   │   ├── Converters.kt          # LocalDate用のTypeConverter
 │   │   ├── entity/
 │   │   │   ├── PracticeSessionEntity.kt
 │   │   │   ├── DrillRecordEntity.kt # sessionId外部キー（CASCADE削除）
+│   │   │   ├── VoiceRecordEntity.kt # 表 voice_records。sessionId外部キー（CASCADE削除）
 │   │   │   └── MistakeEntity.kt   # sessionId外部キー（CASCADE削除）
 │   │   ├── relation/
 │   │   │   └── PracticeSessionWithDetails.kt # セッション+種目記録+間違いのRoom Relation
 │   │   └── dao/
 │   │       ├── PracticeSessionDao.kt # 一覧・条件をまとめた絞り込み（検索語・アクセント型・期間）・ID取得（すべてRelation付き）・列を指定した更新・練習した日付の取得
 │   │       ├── DrillRecordDao.kt     # 挿入・列を指定した更新・削除・BPM推移/種目別の自己ベスト/評価推移/崩れた音/過去の種目名のクエリ
+│   │       ├── VoiceRecordDao.kt     # 挿入・列を指定した更新・削除・発声の秒数推移のクエリ
 │   │       └── MistakeDao.kt         # 挿入・列を指定した更新・削除・アクセント/単語別の集計クエリ
 │   ├── data/                       # Repository
 │   │   ├── PracticeSessionRepository.kt
@@ -137,7 +140,7 @@ app/src/main/res/xml/file_paths.xml # FileProvider で公開するのはキャ�
 | 記録の保存は書きかけの入力があれば止め、保存中は次の保存も入力も受け付けず、失敗したら入力を残す | 「追加」を押し忘れた内容が黙って捨てられる、連打で二重に保存される、失敗でアプリが落ちる、を防ぐため。新規と編集で同じ |
 | 記録の削除は、詳細でもスワイプでも確認を出してから行う | 子も含めて元に戻せないため。詳細では編集と削除のアイコンが並び、押し間違えやすい。スワイプは`confirmValueChange`で`false`を返してカードを元の位置に戻し、確認で「削除」を選んだときだけ消す |
 | 記録の更新は、今の記録との差分（`SessionChanges`）だけを列を指定した`UPDATE`などで反映する | 全部消して入れ直すと、子のIDと作成日時が変わる。`@Insert(REPLACE)`は行を削除してから挿入するので、外部キーのCASCADEで子が消える。変えていない子には触らず、件数が想定と違えばすべて取り消す。子は`id`順に読み、直しても並びが変わらないようにする。`UPDATE`と`DELETE`は`sessionId`も条件に入れ、ほかのセッションの子に触らない |
-| スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ |
+| スキーマ変更は正式な`Migration`で行う（`fallbackToDestructiveMigration`は使わない） | 実データが入り始めたため。2→3で`bpm_records`を`drill_records`に移し替え、既存のBPM記録を引き継ぐ。3→4は発声の表`voice_records`を足すだけで、既存の表には触らない |
 | 例外としてv1からの更新だけは`fallbackToDestructiveMigrationFrom(1)`でDBを作り直す | v1はセッション導入前のスキーマ（`mistakes`に`sessionId`が無い）で、v1→v2はもともと作り直し前提だった。v1のまま残っていた端末が1→3の移行経路が無くクラッシュしたため |
 | BPMの自己ベストは種目ごとの全期間の最高BPMをDAOの`MAX`で集計 | 推移は直近6回しか見えないため、それより前に出した最高記録も目標として見えるようにした。種目名の完全一致でまとめ、BPMを記録していない回は除外する |
 | 評価推移グラフは外部ライブラリを使わずCanvasで描画 | 3本の折れ線だけなので依存を増やすほどではない |
