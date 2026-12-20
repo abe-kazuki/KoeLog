@@ -2,6 +2,7 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("com.google.devtools.ksp")
+    id("io.github.takahirom.roborazzi")
 }
 
 android {
@@ -86,5 +87,18 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.11.1")
     testImplementation("androidx.test:core:1.5.0")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.7.1")
+
+    // 画面のスクショの差分テスト（Robolectric 上で描いて、基準画像と比べる）
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.11.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-compose:1.11.0")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi-junit-rule:1.11.0")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
+}
+
+roborazzi {
+    // 基準画像はリポジトリに入れて、CI で比べる
+    outputDir.set(file("src/test/screenshots"))
 }

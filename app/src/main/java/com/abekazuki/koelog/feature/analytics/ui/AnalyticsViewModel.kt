@@ -71,7 +71,7 @@ class AnalyticsViewModel(
 
     val practiceStats: StateFlow<PracticeStats> =
         repository.getPracticeDates()
-            .map { dates -> PracticeStats.from(dates, LocalDate.now()) }
+            .map { dates -> PracticeStats.from(dates, today()) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PracticeStats.EMPTY)
 
     private val _exportState = MutableStateFlow(ExportState())
