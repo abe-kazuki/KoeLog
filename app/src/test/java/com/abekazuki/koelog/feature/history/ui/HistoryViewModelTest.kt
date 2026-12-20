@@ -6,6 +6,7 @@ import com.abekazuki.koelog.core.model.BpmHistoryPoint
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.model.SessionFilter
 import com.abekazuki.koelog.core.model.VoiceSecondsHistoryPoint
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
@@ -19,6 +20,7 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -119,6 +121,79 @@ class HistoryViewModelTest {
         val filter = repository.filters.last()
         assertEquals("  ", filter.keyword)
         assertFalse(filter.hasKeyword)
+    }
+
+    @Test
+    fun `種類を選ぶと条件に入る`() = runVmTest {
+        val viewModel = newViewModel()
+
+        viewModel.toggleRecordKind(RecordKind.VOICE)
+        advanceUntilIdle()
+
+        assertEquals(RecordKind.VOICE, viewModel.recordKind.value)
+        assertEquals(SessionFilter(recordKind = RecordKind.VOICE), repository.filters.last())
+    }
+
+    @Test
+    fun `同じ種類をもう一度選ぶと解除される`() = runVmTest {
+        val viewModel = newViewModel()
+
+        viewModel.toggleRecordKind(RecordKind.DRILL)
+        advanceUntilIdle()
+        assertEquals(RecordKind.DRILL, repository.filters.last().recordKind)
+
+        viewModel.toggleRecordKind(RecordKind.DRILL)
+        advanceUntilIdle()
+        assertNull(viewModel.recordKind.value)
+        assertEquals(SessionFilter(), repository.filters.last())
+    }
+
+    @Test
+    fun `別の種類を選ぶと切り替わる`() = runVmTest {
+        val viewModel = newViewModel()
+
+        viewModel.toggleRecordKind(RecordKind.VOICE)
+        advanceUntilIdle()
+        viewModel.toggleRecordKind(RecordKind.MISTAKE)
+        advanceUntilIdle()
+
+        assertEquals(RecordKind.MISTAKE, viewModel.recordKind.value)
+        assertEquals(RecordKind.MISTAKE, repository.filters.last().recordKind)
+    }
+
+    @Test
+    fun `種類はdebounceを待たずにすぐ反映される`() = runVmTest {
+        val viewModel = newViewModel()
+        val countBefore = repository.filters.size
+
+        viewModel.toggleRecordKind(RecordKind.VOICE)
+        // 時間を進めずに、いま実行できる処理だけを進める
+        runCurrent()
+
+        assertEquals(countBefore + 1, repository.filters.size)
+        assertEquals(RecordKind.VOICE, repository.filters.last().recordKind)
+    }
+
+    @Test
+    fun `種類は検索語と期間とアクセント型と一緒に条件に入る`() = runVmTest {
+        val viewModel = newViewModel()
+
+        viewModel.updateQuery("雨")
+        viewModel.updatePeriod(HistoryPeriod.THIS_WEEK)
+        viewModel.toggleAccentGroup(AccentGroup.NAKADAKA)
+        viewModel.toggleRecordKind(RecordKind.MISTAKE)
+        advanceUntilIdle()
+
+        assertEquals(
+            SessionFilter(
+                keyword = "雨",
+                accentGroup = AccentGroup.NAKADAKA,
+                recordKind = RecordKind.MISTAKE,
+                from = LocalDate.of(2026, 12, 7),
+                to = LocalDate.of(2026, 12, 13)
+            ),
+            repository.filters.last()
+        )
     }
 
     /** [getFilteredSessions] に渡された条件を記録する偽の Repository */

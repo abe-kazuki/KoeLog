@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.abekazuki.koelog.core.model.AccentGroup
+import com.abekazuki.koelog.core.model.RecordKind
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -44,6 +45,7 @@ fun HistoryScreen(
     val query by viewModel.query.collectAsState()
     val period by viewModel.period.collectAsState()
     val accentGroup by viewModel.accentGroup.collectAsState()
+    val recordKind by viewModel.recordKind.collectAsState()
     // 記録そのものではなく ID で持ち、確認に出す内容は最新の一覧から引く
     var deletingSessionId by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -92,6 +94,22 @@ fun HistoryScreen(
             )
         }
 
+        // 記録の種類で絞り込む（その種類の記録を含むセッション）。選べるのは 1 つだけで、もう一度押すと解除
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            RecordKind.entries.forEach { kind ->
+                FilterChip(
+                    selected = recordKind == kind,
+                    onClick = { viewModel.toggleRecordKind(kind) },
+                    label = { Text(kind.label) }
+                )
+            }
+        }
+
         // 正しいアクセント型の分類で絞り込む。選べるのは 1 つだけで、もう一度押すと解除
         Row(
             modifier = Modifier
@@ -115,7 +133,7 @@ fun HistoryScreen(
             ) {
                 Text(
                     text = when {
-                        query.isNotBlank() || accentGroup != null -> "見つかりませんでした"
+                        query.isNotBlank() || accentGroup != null || recordKind != null -> "見つかりませんでした"
                         period != HistoryPeriod.ALL -> "この期間の記録はありません"
                         else -> "まだ記録がありません"
                     },

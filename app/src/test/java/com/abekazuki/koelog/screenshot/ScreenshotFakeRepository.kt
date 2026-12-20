@@ -6,6 +6,7 @@ import com.abekazuki.koelog.core.model.BpmHistoryPoint
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.model.SessionFilter
 import com.abekazuki.koelog.core.model.VoiceSecondsHistoryPoint
 import kotlinx.coroutines.flow.Flow
@@ -25,7 +26,17 @@ class ScreenshotFakeRepository(
     private val oldestFirst get() = sessions.sortedWith(compareBy<PracticeSession> { it.date }.thenBy { it.id })
 
     override fun getAllSessions(): Flow<List<PracticeSession>> = flowOf(newestFirst)
-    override fun getFilteredSessions(filter: SessionFilter): Flow<List<PracticeSession>> = flowOf(newestFirst)
+    /** 記録の種類だけはメモリ上で絞る（種類チップを選んだ画面を撮るため）。ほかの条件は無視する */
+    override fun getFilteredSessions(filter: SessionFilter): Flow<List<PracticeSession>> = flowOf(
+        newestFirst.filter { session ->
+            when (filter.recordKind) {
+                null -> true
+                RecordKind.DRILL -> session.drillRecords.isNotEmpty()
+                RecordKind.VOICE -> session.voiceRecords.isNotEmpty()
+                RecordKind.MISTAKE -> session.mistakes.isNotEmpty()
+            }
+        }
+    )
     override fun getSessionById(id: Long): Flow<PracticeSession?> = flowOf(sessions.firstOrNull { it.id == id })
     override suspend fun addSession(session: PracticeSession) = Unit
     override suspend fun updateSession(session: PracticeSession) = Unit

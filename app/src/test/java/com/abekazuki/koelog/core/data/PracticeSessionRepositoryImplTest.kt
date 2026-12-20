@@ -11,7 +11,9 @@ import com.abekazuki.koelog.core.model.DrillRecord
 import com.abekazuki.koelog.core.model.KanaRow
 import com.abekazuki.koelog.core.model.Mistake
 import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.model.SessionFilter
+import com.abekazuki.koelog.core.model.VoiceRecord
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -582,6 +584,105 @@ class PracticeSessionRepositoryImplTest {
         assertEquals(
             listOf(memoAndOtherWord.id, acrossMistakes.id),
             filteredIds(SessionFilter(keyword = "雨", accentGroup = AccentGroup.ATAMADAKA))
+        )
+    }
+
+    // --- 記録の種類での絞り込み ---
+
+    /** 種類の絞り込みの試験用の記録。種目記録・発声の記録の数と、間違いの単語を指定する */
+    private fun kindTarget(
+        date: LocalDate = LocalDate.of(2026, 11, 1),
+        drills: Int = 0,
+        voices: Int = 0,
+        words: List<Pair<String, AccentType>> = emptyList(),
+        warmupMemo: String = ""
+    ) = searchTarget(date = date, warmupMemo = warmupMemo, words = words).copy(
+        drillRecords = List(drills) { DrillRecord(exerciseName = "外郎売$it") },
+        voiceRecords = List(voices) { VoiceRecord(exerciseName = "ロングトーン$it", seconds = 30) }
+    )
+
+    @Test
+    fun `種類が滑舌なら滑舌の種目記録があるセッションだけが出る`() = runBlocking {
+        val drillOnly = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 3), drills = 1))
+        val drillAndVoice = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 2), drills = 2, voices = 1))
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 1), voices = 1))
+        addAndLoad(kindTarget(words = listOf("雨" to AccentType.ATAMADAKA)))
+        addAndLoad(kindTarget(warmupMemo = "メモだけ"))
+
+        assertEquals(listOf(drillOnly.id, drillAndVoice.id), filteredIds(SessionFilter(recordKind = RecordKind.DRILL)))
+    }
+
+    @Test
+    fun `種類が発声なら滑舌も記録した日を含めて発声のあるセッションが出る`() = runBlocking {
+        val voiceOnly = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 3), voices = 1))
+        val drillAndVoice = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 2), drills = 1, voices = 1))
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 1), drills = 1))
+        addAndLoad(kindTarget(words = listOf("雨" to AccentType.ATAMADAKA)))
+
+        assertEquals(listOf(voiceOnly.id, drillAndVoice.id), filteredIds(SessionFilter(recordKind = RecordKind.VOICE)))
+    }
+
+    @Test
+    fun `種類がアクセント間違いなら間違いのあるセッションだけが出る`() = runBlocking {
+        val mistakeOnly = addAndLoad(
+            kindTarget(date = LocalDate.of(2026, 11, 3), words = listOf("雨" to AccentType.ATAMADAKA))
+        )
+        val withVoice = addAndLoad(
+            kindTarget(date = LocalDate.of(2026, 11, 2), voices = 1, words = listOf("箸" to AccentType.ATAMADAKA))
+        )
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 1), drills = 1, voices = 1))
+
+        assertEquals(listOf(mistakeOnly.id, withVoice.id), filteredIds(SessionFilter(recordKind = RecordKind.MISTAKE)))
+    }
+
+    @Test
+    fun `種類がnullなら絞り込まない`() = runBlocking {
+        val drill = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 4), drills = 1))
+        val voice = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 3), voices = 1))
+        val mistake = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 2), words = listOf("雨" to AccentType.ATAMADAKA)))
+        val empty = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 1), warmupMemo = "メモだけ"))
+
+        assertEquals(
+            listOf(drill.id, voice.id, mistake.id, empty.id),
+            filteredIds(SessionFilter(recordKind = null))
+        )
+    }
+
+    @Test
+    fun `記録が複数あっても同じセッションは1回だけ出る`() = runBlocking {
+        val twoVoices = addAndLoad(kindTarget(voices = 2))
+
+        assertEquals(listOf(twoVoices.id), filteredIds(SessionFilter(recordKind = RecordKind.VOICE)))
+    }
+
+    @Test
+    fun `種類と検索語と期間とアクセント型はANDで組み合わさる`() = runBlocking {
+        val words = listOf("雨" to AccentType.ATAMADAKA)
+        // すべての条件に当たる 2 件（日付の新しい順に並ぶことも確かめる）
+        val older = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 5), voices = 1, words = words))
+        val newer = addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 20), voices = 1, drills = 1, words = words))
+        // 種類だけ外れる（発声が無い）
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 10), drills = 1, words = words))
+        // 期間だけ外れる
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 12, 1), voices = 1, words = words))
+        // 検索語だけ外れる
+        addAndLoad(
+            kindTarget(date = LocalDate.of(2026, 11, 10), voices = 1, words = listOf("箸" to AccentType.ATAMADAKA))
+        )
+        // アクセント型だけ外れる
+        addAndLoad(kindTarget(date = LocalDate.of(2026, 11, 10), voices = 1, words = listOf("雨" to AccentType.HEIBAN)))
+
+        assertEquals(
+            listOf(newer.id, older.id),
+            filteredIds(
+                SessionFilter(
+                    keyword = "雨",
+                    accentGroup = AccentGroup.ATAMADAKA,
+                    from = LocalDate.of(2026, 11, 1),
+                    to = LocalDate.of(2026, 11, 30),
+                    recordKind = RecordKind.VOICE
+                )
+            )
         )
     }
 }

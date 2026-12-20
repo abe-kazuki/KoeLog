@@ -39,6 +39,8 @@ interface PracticeSessionDao {
      * - [keyword] はエスケープ済みの検索語（`LikeEscape.escape()`）。`ESCAPE '\'` と組で、`%` `_` を文字として扱う
      * - 単語とアクセント型は `EXISTS` で判定し、間違いが複数当たっても同じセッションを 2 回返さない
      * - [accentCodes] は正しいアクセント型（`correctAccentCode`）のコード
+     * - [requireDrill] / [requireVoice] / [requireMistake] が true なら、その表の記録を 1 件以上持つセッションに絞る。
+     *   種類ごとのフラグにしておくと、将来複数の種類を選べるようにしてもクエリを変えずに済む
      */
     @Transaction
     @Query(
@@ -64,6 +66,9 @@ interface PracticeSessionDao {
         )
           AND (:from IS NULL OR date >= :from)
           AND (:to IS NULL OR date <= :to)
+          AND (:requireDrill = 0 OR EXISTS (SELECT 1 FROM drill_records WHERE drill_records.sessionId = practice_sessions.id))
+          AND (:requireVoice = 0 OR EXISTS (SELECT 1 FROM voice_records WHERE voice_records.sessionId = practice_sessions.id))
+          AND (:requireMistake = 0 OR EXISTS (SELECT 1 FROM mistakes WHERE mistakes.sessionId = practice_sessions.id))
         ORDER BY date DESC, createdAt DESC
         """
     )
@@ -72,7 +77,10 @@ interface PracticeSessionDao {
         filterByAccent: Boolean,
         accentCodes: List<Int>,
         from: LocalDate?,
-        to: LocalDate?
+        to: LocalDate?,
+        requireDrill: Boolean,
+        requireVoice: Boolean,
+        requireMistake: Boolean
     ): Flow<List<PracticeSessionWithDetails>>
 
     @Transaction

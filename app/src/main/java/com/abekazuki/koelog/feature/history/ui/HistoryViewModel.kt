@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.abekazuki.koelog.core.model.AccentGroup
 import com.abekazuki.koelog.core.model.PracticeSession
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.model.SessionFilter
 import com.abekazuki.koelog.core.data.PracticeSessionRepository
 import kotlinx.coroutines.FlowPreview
@@ -33,15 +34,26 @@ class HistoryViewModel(
     /** 選んでいるアクセント型の分類。null なら絞り込まない */
     val accentGroup: StateFlow<AccentGroup?> = _accentGroup
 
-    // 検索語の入力だけdebounceし、期間とアクセント型の切り替えはすぐ反映する
+    private val _recordKind = MutableStateFlow<RecordKind?>(null)
+    /** 選んでいる記録の種類。null なら絞り込まない */
+    val recordKind: StateFlow<RecordKind?> = _recordKind
+
+    // 検索語の入力だけdebounceし、期間・アクセント型・種類の切り替えはすぐ反映する
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val sessions: StateFlow<List<PracticeSession>> = combine(
         _query.debounce(200),
         _period,
-        _accentGroup
-    ) { keyword, period, accentGroup ->
+        _accentGroup,
+        _recordKind
+    ) { keyword, period, accentGroup, recordKind ->
         val range = period.range(today())
-        SessionFilter(keyword = keyword, accentGroup = accentGroup, from = range?.start, to = range?.endInclusive)
+        SessionFilter(
+            keyword = keyword,
+            accentGroup = accentGroup,
+            recordKind = recordKind,
+            from = range?.start,
+            to = range?.endInclusive
+        )
     }
         .flatMapLatest { filter -> repository.getFilteredSessions(filter) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -57,6 +69,11 @@ class HistoryViewModel(
     /** 選べるのは 1 つだけ。選んでいるものをもう一度押すと解除し、別のものを押すと切り替える */
     fun toggleAccentGroup(group: AccentGroup) {
         _accentGroup.value = if (_accentGroup.value == group) null else group
+    }
+
+    /** アクセント型と同じく、選べるのは 1 つだけ。もう一度押すと解除し、別のものを押すと切り替える */
+    fun toggleRecordKind(kind: RecordKind) {
+        _recordKind.value = if (_recordKind.value == kind) null else kind
     }
 
     fun delete(session: PracticeSession) {

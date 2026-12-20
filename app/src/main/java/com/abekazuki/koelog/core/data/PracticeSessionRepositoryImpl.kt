@@ -20,6 +20,7 @@ import com.abekazuki.koelog.core.model.LikeEscape
 import com.abekazuki.koelog.core.model.Mistake
 import com.abekazuki.koelog.core.model.PracticeSession
 import com.abekazuki.koelog.core.model.RatingHistoryPoint
+import com.abekazuki.koelog.core.model.RecordKind
 import com.abekazuki.koelog.core.model.SessionChanges
 import com.abekazuki.koelog.core.model.SessionFilter
 import com.abekazuki.koelog.core.model.VoiceRecord
@@ -50,7 +51,11 @@ class PracticeSessionRepositoryImpl(
             // 型コードへの変換はここだけで行い、UI と ViewModel は AccentGroup だけを扱う
             accentCodes = filter.accentGroup?.types?.map { it.code }.orEmpty(),
             from = filter.from,
-            to = filter.to
+            to = filter.to,
+            // 種類からフラグへの変換もここだけで行う
+            requireDrill = filter.recordKind == RecordKind.DRILL,
+            requireVoice = filter.recordKind == RecordKind.VOICE,
+            requireMistake = filter.recordKind == RecordKind.MISTAKE
         ).map { list -> list.map { it.toDomain() } }
 
     override fun getSessionById(id: Long): Flow<PracticeSession?> =
