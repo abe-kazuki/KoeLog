@@ -166,8 +166,51 @@ fun SessionDetailScreen(
                     Spacer(modifier = Modifier.height(20.dp))
                 }
 
-                if (current.mistakes.isNotEmpty()) {
+                if (current.voiceRecords.isNotEmpty()) {
                     if (hasMemo || current.drillRecords.isNotEmpty()) {
+                        HorizontalDivider()
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    Text(text = "発声", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    current.voiceRecords.forEach { record ->
+                        Card(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = record.exerciseName, style = MaterialTheme.typography.bodyMedium)
+                                    record.seconds?.let {
+                                        Text(
+                                            text = "${it}秒",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                                record.ratingsLabel()?.let {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(text = it, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (record.memo.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = record.memo,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+
+                if (current.mistakes.isNotEmpty()) {
+                    if (hasMemo || current.drillRecords.isNotEmpty() || current.voiceRecords.isNotEmpty()) {
                         HorizontalDivider()
                         Spacer(modifier = Modifier.height(16.dp))
                     }
