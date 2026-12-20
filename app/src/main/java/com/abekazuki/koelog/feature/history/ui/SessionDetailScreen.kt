@@ -244,7 +244,7 @@ fun SessionDetailScreen(
     }
 }
 
-/** このセッションで記録した種目数とアクセント間違いの数（同じ日付の別セッションは含まない） */
+/** このセッションで記録した種目数・発声の数・アクセント間違いの数（同じ日付の別セッションは含まない） */
 @Composable
 private fun SessionSummaryRow(summary: SessionSummary) {
     Card(modifier = Modifier.fillMaxWidth()) {
@@ -255,6 +255,7 @@ private fun SessionSummaryRow(summary: SessionSummary) {
             horizontalArrangement = Arrangement.SpaceEvenly
         ) {
             SummaryItem(label = "種目", value = summary.drillCount)
+            SummaryItem(label = "発声", value = summary.voiceCount)
             SummaryItem(label = "アクセント間違い", value = summary.mistakeCount)
         }
     }
